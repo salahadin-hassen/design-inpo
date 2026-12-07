@@ -96,6 +96,8 @@ export interface RigInput {
   joy: number
   /** seconds since the last nod was requested */
   nodAge: number
+  /** seconds since the last wink was requested */
+  winkAge: number
   calm: boolean
 }
 
@@ -145,6 +147,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     shells: 9,
     grain: 0.55,
     faceFuzz: 0.07,
+    sheen: 0.55,
     castShadow: true,
     translucency: 0.2,
     spots: [
@@ -308,7 +311,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     // moustache
     if (a < 15.5 + w * 0.6) {
       const c = -30.2 + 5.5 * (yaw / 16) ** 2
-      if (Math.abs(pitch - c) < 1.9 - 0.7 * (a / 16) + w * 0.25) return true
+      if (Math.abs(pitch - c) < 1.9 - 0.7 * (a / 16) + w * 0.08) return true
     }
     return false
   }
@@ -566,6 +569,8 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     if (Math.abs(yaw - s.lastTargetYaw) > 0.35 && s.blinkT < 0) s.nextBlink = Math.min(s.nextBlink, t + 0.05)
     s.lastTargetYaw += (yaw - s.lastTargetYaw) * ease(3, dt)
 
+    // no blinking over a wink, or it reads as a squeeze
+    if (input.winkAge < 0.7) s.nextBlink = Math.max(s.nextBlink, t + 0.6)
     if (s.blinkT < 0 && t >= s.nextBlink) s.blinkT = 0
     if (s.blinkT >= 0) {
       s.blinkT += dt
@@ -594,11 +599,12 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     head.rotation.x = -s.headPitch * 0.75 + nod + talkBob + (input.calm ? 0 : Math.sin(t * 0.9) * 0.012)
     head.rotation.z = -s.headYaw * 0.1 + (input.calm ? 0 : Math.sin(t * 0.63) * 0.02) + s.joy * 0.05
 
-    for (const e of eyes) {
+    const wink = input.winkAge < 0.5 ? Math.sin((input.winkAge / 0.5) * Math.PI) : 0
+    for (const [i, e] of eyes.entries()) {
       e.ball.rotation.set(-s.eyePitch, s.eyeYaw, 0)
       // happy eyes squint a little; the lid follows the gaze down, but never hides the iris
       const rest = Math.min(deg(-44 + 10 * s.joy) - s.eyePitch * 0.3, deg(-22))
-      e.lid.rotation.x = THREE.MathUtils.lerp(rest, deg(72), s.blink)
+      e.lid.rotation.x = THREE.MathUtils.lerp(rest, deg(72), Math.max(s.blink, i === 1 ? wink : wink * 0.18))
     }
     for (const b of brows) b.position.y = 0.022 * s.joy + 0.008 * s.open + (s.eyePitch > 0 ? s.eyePitch * 0.04 : 0)
 

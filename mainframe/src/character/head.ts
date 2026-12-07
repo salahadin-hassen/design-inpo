@@ -116,6 +116,8 @@ export function blobs(
 ): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const up = new THREE.Vector3(0, 0, 1)
+  const tone = rng(99)
+  const n = new THREE.Vector3()
   for (const b of items) {
     // icosphere: no poles, so no pinched highlights on the curls
     const g = new THREE.IcosahedronGeometry(b.r, detail >= 14 ? 3 : detail >= 9 ? 2 : 1)
@@ -124,6 +126,18 @@ export function blobs(
     g.scale(s.x, s.y, s.z * (b.flat ?? 1))
     if (b.normal) g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, b.normal))
     g.translate(b.at.x, b.at.y, b.at.z)
+    // baked occlusion: the underside of each blob (facing what it sits on) is darker,
+    // so packed curls read as separate clumps; each clump also gets its own tone
+    const facing = (b.normal ?? b.at.clone().normalize()).clone()
+    const shade = 0.88 + tone() * 0.22
+    const nor = g.attributes.normal as THREE.BufferAttribute
+    const ao = new Float32Array(nor.count)
+    for (let i = 0; i < nor.count; i++) {
+      n.fromBufferAttribute(nor, i)
+      const t = THREE.MathUtils.smoothstep(n.dot(facing), -0.75, 0.55)
+      ao[i] = (0.42 + 0.58 * t) * shade
+    }
+    g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1))
     parts.push(g)
   }
   return mergeAll(parts)
@@ -132,23 +146,26 @@ export function blobs(
 export function mergeAll(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const nonIdx = parts.map((p) => {
     const q = p.index ? p.toNonIndexed() : p
-    for (const name of Object.keys(q.attributes)) if (name !== 'position' && name !== 'normal') q.deleteAttribute(name)
+    for (const name of Object.keys(q.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'aAO') q.deleteAttribute(name)
     return q
   })
   let count = 0
   for (const p of nonIdx) count += p.attributes.position.count
   const position = new Float32Array(count * 3)
   const normal = new Float32Array(count * 3)
+  const ao = new Float32Array(count).fill(1)
   let o = 0
   for (const p of nonIdx) {
     position.set(p.attributes.position.array as Float32Array, o * 3)
     if (!p.attributes.normal) p.computeVertexNormals()
     normal.set(p.attributes.normal.array as Float32Array, o * 3)
+    if (p.attributes.aAO) ao.set(p.attributes.aAO.array as Float32Array, o)
     o += p.attributes.position.count
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(position, 3))
   g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+  g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1))
   return g
 }
 

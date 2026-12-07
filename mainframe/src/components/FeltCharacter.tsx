@@ -73,12 +73,22 @@ export default function FeltCharacter() {
         blending: THREE.CustomBlending,
         blendSrc: THREE.OneFactor,
         blendDst: THREE.OneMinusSrcAlphaFactor,
-        uniforms: { uFrame: { value: frameRT.texture } },
+        uniforms: { uFrame: { value: frameRT.texture }, uTexel: { value: new THREE.Vector2(1, 1) }, uSharp: { value: 0 } },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-          uniform sampler2D uFrame; varying vec2 vUv;
+          uniform sampler2D uFrame; uniform vec2 uTexel; uniform float uSharp; varying vec2 vUv;
           void main() {
             vec4 c = texture2D(uFrame, vUv);
+            // sharpen when drawn below full resolution (only inside the character, never its edge)
+            if (uSharp > 0.0) {
+              vec4 n = texture2D(uFrame, vUv + vec2(0.0, uTexel.y));
+              vec4 s = texture2D(uFrame, vUv - vec2(0.0, uTexel.y));
+              vec4 e = texture2D(uFrame, vUv + vec2(uTexel.x, 0.0));
+              vec4 w = texture2D(uFrame, vUv - vec2(uTexel.x, 0.0));
+              float solid = smoothstep(0.97, 1.0, min(min(n.a, s.a), min(min(e.a, w.a), c.a)));
+              float k = uSharp * solid;
+              c.rgb = max(c.rgb * (1.0 + 4.0 * k) - k * (n.rgb + s.rgb + e.rgb + w.rgb), 0.0);
+            }
             if (c.a < 0.002) discard;
             gl_FragColor = vec4(c.rgb / c.a, 1.0);
             #include <tonemapping_fragment>
@@ -103,6 +113,8 @@ export default function FeltCharacter() {
       renderer.setSize(w, h, false)
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2())
       frameRT.setSize(Math.round(buf.x * scale), Math.round(buf.y * scale))
+      comp.material.uniforms.uTexel.value.set(1 / frameRT.width, 1 / frameRT.height)
+      comp.material.uniforms.uSharp.value = THREE.MathUtils.clamp((1 - scale) * 0.9, 0, 0.4)
       const aspect = w / h
       camera.aspect = aspect
       const portrait = aspect < 0.9
@@ -137,6 +149,20 @@ export default function FeltCharacter() {
       toNdc(e.clientX, e.clientY)
       lastMove = performance.now()
     }
+    // click or tap on his face (not on a button or link): he winks and grins
+    const headCenter = new THREE.Vector3()
+    const headSphere = new THREE.Sphere(headCenter, 0.72)
+    const clickRay = new THREE.Raycaster()
+    const onPoke = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.('button, a')) return
+      const r = host.getBoundingClientRect()
+      const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      clickRay.setFromCamera(p, camera)
+      rig.head.getWorldPosition(headCenter)
+      headCenter.y += 0.55
+      if (clickRay.ray.intersectsSphere(headSphere)) aria.winkAt = performance.now()
+    }
+    window.addEventListener('pointerdown', onPoke)
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onMove, { passive: true })
 
@@ -178,8 +204,9 @@ export default function FeltCharacter() {
       rig.update(dt, t, {
         target,
         talk: aria.talk,
-        joy: aria.joy,
+        joy: Math.max(aria.joy, now - aria.winkAt < 1400 ? 1 : 0),
         nodAge: (now - aria.nodAt) / 1000,
+        winkAge: (now - aria.winkAt) / 1000,
         calm,
       })
       renderer.setRenderTarget(frameRT)
@@ -192,16 +219,19 @@ export default function FeltCharacter() {
       // keep it smooth on weak GPUs: first drop MSAA, then resolution
       frames++
       frameTime += dt
-      if (frames === 45) {
+      if (frames === 24) {
         const avg = frameTime / frames
         if (avg > 1 / 45) {
+          // very slow devices drop MSAA and resolution together, so they catch up in a second
+          const verySlow = avg > 1 / 28
           if (msaa) {
             msaa = false
             frameRT.samples = 0
             frameRT.dispose()
             rig.setMsaa(false)
-          } else if (scale > 0.6) {
-            scale = Math.max(0.6, scale * 0.88)
+          }
+          if ((!msaa || verySlow) && scale > 0.6 && (verySlow || !msaa)) {
+            scale = Math.max(0.6, scale * (verySlow ? 0.8 : 0.9))
             layout()
           }
         } else if (avg < 1 / 57 && scale < 1) {
@@ -220,6 +250,7 @@ export default function FeltCharacter() {
       ro.disconnect()
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onMove)
+      window.removeEventListener('pointerdown', onPoke)
       rig.dispose()
       bg.dispose()
       frameRT.dispose()

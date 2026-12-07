@@ -60,6 +60,8 @@ export interface FeltOptions {
   grain?: number
   /** how much loose fibre shows face-on (silhouette fuzz is always full) */
   faceFuzz?: number
+  /** soft velvet glow where the felt turns away from you */
+  sheen?: number
   /** red glow where backlight passes through thin parts (ears, nose) */
   translucency?: number
   /** this part casts a shadow from the key light */
@@ -144,6 +146,8 @@ function fibreTexture(): THREE.Data3DTexture {
 const vertexShader = /* glsl */ `
   uniform float uShells;
   uniform float uFuzz;
+  attribute float aAO;
+  varying float vAO;
   uniform mat4 uShadowMatrix;
   uniform highp sampler2DShadow uShadowMap;
   uniform float uShadowOn;
@@ -166,6 +170,7 @@ const vertexShader = /* glsl */ `
     vec3 pos = position + n * (layer * uFuzz) + vec3(0.0, -0.15, 0.0) * layer * layer * uFuzz;
     vObj = position;
     vLayer = layer;
+    vAO = aAO;
     vec4 world = modelMatrix * vec4(pos, 1.0);
     vWorldPos = world.xyz;
     vWorldNormal = normalize(mat3(modelMatrix) * n);
@@ -216,6 +221,8 @@ const fragmentShader = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying float vLayer;
+  varying float vAO;
+  uniform float uSheen;
 
   // Fibre field baked into a tiling 3D texture (see fibreTexture):
   // r = gently warped ridges, a = strongly warped (curly), g = cross ridges, b = fine noise
@@ -289,7 +296,7 @@ const fragmentShader = /* glsl */ `
 
     // fibre occlusion: deep shells and dense mats are darker
     float matted = texture(uFibres, q * 0.021).r;
-    float ao = mix(0.86, 1.0, vLayer) * mix(1.0 - 0.12 * uGrain, 1.0 + 0.05 * uGrain, f) * mix(1.0 - 0.07 * uGrain, 1.0, matted);
+    float ao = mix(vAO, 1.0, vLayer * 0.5) * mix(0.86, 1.0, vLayer) * mix(1.0 - 0.12 * uGrain, 1.0 + 0.05 * uGrain, f) * mix(1.0 - 0.07 * uGrain, 1.0, matted);
 
     float sh = vLayer > 0.0 ? vShellShadow : keyShadow();
     vec3 col = albedo * (ambient * 0.42 + uKeyColor * wrap * 2.0 * mix(0.4, 1.0, sh) + uFillColor * fillW * 0.16) * ao;
@@ -300,6 +307,9 @@ const fragmentShader = /* glsl */ `
     col += mix(uFillColor, uKeyColor, 0.25) * rim * uRim * (0.45 + 0.55 * f) * albedo * 2.2;
     // tiny sheen on fibre tips facing the key
     col += uKeyColor * pow(clamp(dot(reflect(-uKey, N), V), 0.0, 1.0), 10.0) * 0.05 * f * sh;
+    // velvet sheen: loose surface fibres catch the key light where the felt turns away
+    float grazing = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+    col += mix(albedo, vec3(1.0), 0.4) * uKeyColor * pow(grazing, 2.2) * wrap * mix(0.5, 1.0, sh) * uSheen;
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
@@ -347,6 +357,7 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
     uTexelV: SHADOW.texel,
     uTrans: { value: o.translucency ?? 0 },
     uGrain: { value: o.grain ?? 1 },
+    uSheen: { value: o.sheen ?? 0.35 },
     uFaceFuzz: { value: o.faceFuzz ?? 0.18 },
   }
   // two programs over the same uniforms: the solid layer has no discard, so the GPU
@@ -362,6 +373,9 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
 
 /** Wraps a geometry so it draws once per shell. */
 export function feltMesh(geometry: THREE.BufferGeometry, material: THREE.ShaderMaterial): THREE.Mesh {
+  if (!geometry.attributes.aAO) {
+    geometry.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1), 1))
+  }
   const base = new THREE.Mesh(geometry, material.userData.base as THREE.ShaderMaterial)
   base.castShadow = Boolean(material.userData.castShadow)
   const g = new THREE.InstancedBufferGeometry()

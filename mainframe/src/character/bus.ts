@@ -11,6 +11,8 @@ export const aria = {
   joy: 0,
   /** set to performance.now() to trigger a nod */
   nodAt: -Infinity,
+  /** set to performance.now() to trigger a wink */
+  winkAt: -Infinity,
 }
 
 /** Mouth shape for a typed character: vowels open wide, spaces close. */
