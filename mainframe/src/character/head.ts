@@ -1,0 +1,152 @@
+import * as THREE from 'three'
+
+/**
+ * The head is a sphere bent into a long puppet face: an egg with a narrower,
+ * forward chin and a rounder back of the skull. Features are placed by angle
+ * on that surface (yaw left/right, pitch up/down, in degrees), so they always
+ * sit on the face whatever the shape.
+ */
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+export function deformHead(p: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
+  const { x, y, z } = p
+  let X = x * 0.54
+  let Y = y * 0.8
+  let Z = z * 0.64
+  const jaw = smooth(0.0, -1, y) // 0 at the cheekbones, 1 at the chin
+  X *= 1 - 0.09 * jaw
+  Z *= 1 - 0.14 * jaw
+  Z += 0.06 * jaw * Math.max(z, 0) // chin juts forward a little
+  Y -= 0.07 * jaw
+  const crown = smooth(0.2, 1, y)
+  X *= 1 - 0.06 * crown
+  if (z < 0) Z *= 1.08 // fuller back of the skull
+  return out.set(X, Y, Z)
+}
+
+export const dirFromAngles = (yawDeg: number, pitchDeg: number, out = new THREE.Vector3()) => {
+  const yaw = THREE.MathUtils.degToRad(yawDeg)
+  const pitch = THREE.MathUtils.degToRad(pitchDeg)
+  return out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+}
+
+export interface SurfacePoint {
+  point: THREE.Vector3
+  normal: THREE.Vector3
+}
+
+/** Point and outward normal on the head surface at the given angles. */
+export function surf(yawDeg: number, pitchDeg: number, lift = 0): SurfacePoint {
+  const e = 0.6
+  const p = deformHead(dirFromAngles(yawDeg, pitchDeg))
+  const pu = deformHead(dirFromAngles(yawDeg + e, pitchDeg))
+  const pv = deformHead(dirFromAngles(yawDeg, pitchDeg + e))
+  const normal = new THREE.Vector3().subVectors(pu, p).cross(new THREE.Vector3().subVectors(pv, p)).normalize()
+  if (normal.dot(p) < 0) normal.negate()
+  return { point: p.addScaledVector(normal, lift), normal }
+}
+
+export function headGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 72, 54)
+  const pos = g.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    deformHead(v, v)
+    pos.setXYZ(i, v.x, v.y, v.z)
+  }
+  g.deleteAttribute('uv')
+  g.computeVertexNormals()
+  return g
+}
+
+/**
+ * A copy of the head surface, lifted slightly, keeping only the triangles
+ * whose direction passes `keep`. Used for the felted scalp under the curls.
+ */
+export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, lift: number): THREE.BufferGeometry {
+  const src = new THREE.SphereGeometry(1, 64, 48).toNonIndexed()
+  const pos = src.attributes.position as THREE.BufferAttribute
+  const out: number[] = []
+  const normals: number[] = []
+  const a = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i += 3) {
+    c.set(0, 0, 0)
+    for (let k = 0; k < 3; k++) c.add(a.fromBufferAttribute(pos, i + k))
+    c.normalize()
+    const yaw = THREE.MathUtils.radToDeg(Math.atan2(c.x, c.z))
+    const pitch = THREE.MathUtils.radToDeg(Math.asin(c.y))
+    if (!keep(yaw, pitch)) continue
+    for (let k = 0; k < 3; k++) {
+      a.fromBufferAttribute(pos, i + k).normalize()
+      const s = surf(THREE.MathUtils.radToDeg(Math.atan2(a.x, a.z)), THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(a.y, -1, 1))))
+      deformHead(a, a).multiplyScalar(1 + lift)
+      out.push(a.x, a.y, a.z)
+      normals.push(s.normal.x, s.normal.y, s.normal.z)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  return g
+}
+
+/** Felt blobs (squashed spheres) merged into one geometry. */
+export function blobs(
+  items: { at: THREE.Vector3; r: number; normal?: THREE.Vector3; flat?: number; stretch?: THREE.Vector3 }[],
+  detail = 12,
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = []
+  const up = new THREE.Vector3(0, 0, 1)
+  for (const b of items) {
+    // icosphere: no poles, so no pinched highlights on the curls
+    const g = new THREE.IcosahedronGeometry(b.r, detail >= 14 ? 3 : detail >= 9 ? 2 : 1)
+    g.deleteAttribute('uv')
+    const s = b.stretch ?? new THREE.Vector3(1, 1, 1)
+    g.scale(s.x, s.y, s.z * (b.flat ?? 1))
+    if (b.normal) g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, b.normal))
+    g.translate(b.at.x, b.at.y, b.at.z)
+    parts.push(g)
+  }
+  return mergeAll(parts)
+}
+
+export function mergeAll(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const nonIdx = parts.map((p) => {
+    const q = p.index ? p.toNonIndexed() : p
+    for (const name of Object.keys(q.attributes)) if (name !== 'position' && name !== 'normal') q.deleteAttribute(name)
+    return q
+  })
+  let count = 0
+  for (const p of nonIdx) count += p.attributes.position.count
+  const position = new Float32Array(count * 3)
+  const normal = new Float32Array(count * 3)
+  let o = 0
+  for (const p of nonIdx) {
+    position.set(p.attributes.position.array as Float32Array, o * 3)
+    if (!p.attributes.normal) p.computeVertexNormals()
+    normal.set(p.attributes.normal.array as Float32Array, o * 3)
+    o += p.attributes.position.count
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+  return g
+}
+
+/** Small seeded random so the curls land in the same place every load. */
+export function rng(seed: number) {
+  let s = seed >>> 0
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}

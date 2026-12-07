@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FocusEvent, type MouseEvent } from 'react'
+import { aria, mouthFor } from '../character/bus'
 import { useTypewriter } from '../hooks/useTypewriter'
 
 const MESSAGE = 'Glad you stopped in. Good taste tends to find us. Now, what are we building?'
@@ -28,8 +29,24 @@ export default function Hero() {
     return () => clearTimeout(t)
   }, [])
 
+  // A.R.I.A mouths each letter as it types out
+  useEffect(() => {
+    aria.talk = done ? 0 : mouthFor(displayed[displayed.length - 1] ?? '')
+  }, [displayed, done])
+
+  const lookAt = (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    aria.focus = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    aria.joy = 1
+  }
+  const lookAway = () => {
+    aria.focus = null
+    aria.joy = 0
+  }
+
   const copyEmail = () => {
     navigator.clipboard?.writeText(EMAIL).catch(() => {})
+    aria.nodAt = performance.now()
   }
 
   return (
@@ -61,6 +78,10 @@ export default function Hero() {
             <button
               key={label}
               type="button"
+              onMouseEnter={lookAt}
+              onMouseLeave={lookAway}
+              onFocus={lookAt}
+              onBlur={lookAway}
               className={`${pillBase} border-black/10 bg-white text-black hover:bg-black hover:text-white`}
             >
               {label}
@@ -69,6 +90,10 @@ export default function Hero() {
           <button
             type="button"
             onClick={copyEmail}
+            onMouseEnter={lookAt}
+            onMouseLeave={lookAway}
+            onFocus={lookAt}
+            onBlur={lookAway}
             aria-label={`Copy ${EMAIL} to clipboard`}
             className={`${pillBase} gap-2 border-white bg-transparent text-white hover:bg-white hover:text-black sm:gap-3`}
           >

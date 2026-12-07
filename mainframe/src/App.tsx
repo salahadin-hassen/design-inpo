@@ -1,11 +1,11 @@
 import Hero from './components/Hero'
 import Navbar from './components/Navbar'
-import ScrubVideo from './components/ScrubVideo'
+import FeltCharacter from './components/FeltCharacter'
 
 export default function App() {
   return (
     <main className="relative min-h-screen bg-black">
-      <ScrubVideo />
+      <FeltCharacter />
       <Navbar />
       <Hero />
     </main>
