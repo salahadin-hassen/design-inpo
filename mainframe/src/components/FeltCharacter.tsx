@@ -129,7 +129,7 @@ export default function FeltCharacter() {
       const halfW = halfH * aspect
       // where the head sits on screen: right of the copy on wide screens, above it on phones
       const sx = portrait ? 0.53 : aspect > 1.5 ? 0.67 : 0.64
-      const sy = portrait ? 0.68 : 0.56
+      const sy = portrait ? 0.64 : 0.53
       charScreen.set(sx, sy)
       camera.position.set(headAnchor.x - (sx - 0.5) * 2 * halfW, headAnchor.y - (sy - 0.5) * 2 * halfH, dist)
       camera.lookAt(camera.position.x, camera.position.y, 0)

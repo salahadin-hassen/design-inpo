@@ -236,7 +236,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
 
   // ---------- brows ----------
   // matted wool: broad curly swirls with a soft sheen, not a bristle brush
-  const hair = felt({ ...COLORS.hair, color: '#140f0c', color2: '#33251c', fuzz: 0.02, fiberScale: 72, curly: 1, bump: 1.5, grain: 0.9, faceFuzz: 0.3, sheen: 0.5, rim: 1.2, shells: 8, castShadow: true, edge: true })
+  const hair = felt({ ...COLORS.hair, color: '#17110d', color2: '#45311f', sss: '#1c0f09', fuzz: 0.018, fiberScale: 52, curly: 1, bump: 1.15, grain: 0.7, faceFuzz: 0.35, sheen: 0.65, rim: 1.2, shells: 8, castShadow: true, edge: true })
   const browMat = felt({ ...COLORS.hair, color: '#1c1410', color2: '#33241b', fuzz: 0.01, fiberScale: 110, curly: 0.4, bump: 0.8, grain: 0.7, faceFuzz: 0.4, rim: 1, shells: 6, castShadow: true })
   const brows = [-1, 1].map((side) => {
     const items = []
@@ -255,36 +255,114 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     return g
   })
 
-  // ---------- hair: felted scalp + coily curls ----------
-  face.add(mesh(headPatch(inHair, 0.012, 96, 3), hair))
+  // ---------- hair: felted scalp + long swept locks ----------
+  // Like the reference: thick rolled locks of matted wool sweeping across the top
+  // from a side part, more volume up front, the ends tucked and tapered.
+  face.add(mesh(headPatch(inHair, 0.03, 96, 3), hair))
   const r = rng(42)
-  const curls = []
-  const N = 1400
-  for (let i = 0; i < N; i++) {
-    // Fibonacci sphere, thinned to the hair region
-    const y = 1 - (2 * (i + 0.5)) / N
-    const rad = Math.sqrt(1 - y * y)
-    const th = i * 2.399963
-    const dir = new THREE.Vector3(Math.sin(th) * rad, y, Math.cos(th) * rad)
-    const yaw = THREE.MathUtils.radToDeg(Math.atan2(dir.x, dir.z))
-    const pitch = THREE.MathUtils.radToDeg(Math.asin(y))
-    const edge = pitch - hairline(Math.abs(yaw))
-    if (edge < 1.5) continue
-    if (r() < 0.62) continue
-    const s = surf(yaw, pitch)
-    const top = THREE.MathUtils.smoothstep(dir.y, 0.25, 1)
-    const nearEdge = THREE.MathUtils.smoothstep(edge, 1.5, 9)
-    const lift = (0.008 + 0.075 * top + r() * 0.014) * nearEdge + 0.004
-    curls.push({
-      at: s.point.clone().addScaledVector(s.normal, lift),
-      r: (0.038 + r() * 0.024) * (0.6 + 0.4 * nearEdge) * (1 + 0.25 * top),
-      normal: s.normal,
-      flat: 0.75,
+  const toAngles = (d: THREE.Vector3) => [
+    THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)),
+    Math.min(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(d.y, -1, 1))), 86),
+  ] as const
+  const lockGeos: THREE.BufferGeometry[] = []
+  /** a tapered roll of wool along directions on the head, `lift(t)` above the scalp */
+  const lock = (dirs: THREE.Vector3[], radius: number, lift: (t: number) => number) => {
+    const pts: THREE.Vector3[] = []
+    const normals: THREE.Vector3[] = []
+    dirs.forEach((d, k) => {
+      const t = k / (dirs.length - 1)
+      const [yaw, pitch] = toAngles(d)
+      const sp = surf(yaw, pitch)
+      pts.push(sp.point.addScaledVector(sp.normal, lift(t)))
+      normals.push(sp.normal)
     })
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
+    const SEG = 48
+    const RAD = 12
+    const g = new THREE.TubeGeometry(curve, SEG, 1, RAD)
+    g.deleteAttribute('uv')
+    const pos = g.attributes.position as THREE.BufferAttribute
+    const nrm = g.attributes.normal as THREE.BufferAttribute
+    const ao = new Float32Array(pos.count)
+    const c = new THREE.Vector3()
+    const v = new THREE.Vector3()
+    const n = new THREE.Vector3()
+    const phase = r() * 6.28
+    for (let a = 0; a <= SEG; a++) {
+      const t = a / SEG
+      curve.getPointAt(t, c)
+      // full in the middle, rounded at the root, a soft point at the tip; slightly lumpy
+      const taper = Math.min(1, Math.sqrt(t / 0.12)) * (1 - Math.pow(t, 2.2) * 0.75)
+      const lumpy = 1 + 0.12 * Math.sin(t * 17 + phase) + 0.06 * Math.sin(t * 41 + phase * 2)
+      const head = normals[Math.min(Math.round(t * (normals.length - 1)), normals.length - 1)]
+      for (let b = 0; b <= RAD; b++) {
+        const k = a * (RAD + 1) + b
+        v.fromBufferAttribute(pos, k).sub(c)
+        n.fromBufferAttribute(nrm, k)
+        // a bit flattened against the head, like pressed felt
+        const out = n.dot(head)
+        v.addScaledVector(head, -out * 0.22 * v.length())
+        v.multiplyScalar(radius * Math.max(taper, 0.08) * lumpy)
+        pos.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z)
+        // the underside, pressed into the hair beneath, stays in shadow
+        ao[k] = 0.5 + 0.5 * THREE.MathUtils.smoothstep(out, -0.6, 0.5)
+      }
+    }
+    g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1))
+    g.computeVertexNormals()
+    lockGeos.push(g)
   }
-  const curlGeo = blobs(curls, 6)
+  const keepDir = (d: THREE.Vector3) => {
+    const [yaw, pitch] = toAngles(d)
+    return pitch - hairline(Math.abs(yaw)) > -3
+  }
+  /** samples an arc, keeping only the run that lies inside the hair */
+  const arc = (f: (u: number) => THREE.Vector3, u0: number, u1: number, n = 14) => {
+    const out: THREE.Vector3[] = []
+    for (let k = 0; k <= n; k++) {
+      const d = f(u0 + ((u1 - u0) * k) / n).normalize()
+      if (keepDir(d)) out.push(d)
+      else if (out.length) break
+    }
+    return out
+  }
+  // rows over the top, front to back, each sweeping from his right (the part) to his left
+  const ROWS = 9
+  for (let row = 0; row < ROWS; row++) {
+    const z0 = 0.8 - (1.7 * row) / (ROWS - 1)
+    const front = THREE.MathUtils.smoothstep(z0, 0.1, 0.75)
+    const ring = Math.sqrt(Math.max(1 - z0 * z0, 0.05))
+    for (const [u0, u1] of [[-0.95, 0.15], [-0.15, 1.0]] as const) {
+      const jit = (r() - 0.5) * 0.12
+      const wob = r() * 6.28
+      const dirs = arc((u) => {
+        const x = u * ring
+        const y = Math.sqrt(Math.max(ring * ring - x * x, 0))
+        return new THREE.Vector3(x, y, z0 + jit + 0.05 * Math.sin(u * 5 + wob))
+      }, u0 + jit, u1 + jit)
+      if (dirs.length < 4) continue
+      const top = 0.09 + 0.1 * front
+      lock(dirs, 0.1 + 0.035 * front + r() * 0.02, (t) => 0.035 + top * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 0.025 * front * (1 - t))
+    }
+  }
+  // the back and the sides below the crown: rows that wrap around, going down
+  for (let row = 0; row < 5; row++) {
+    const y0 = 0.32 - row * 0.16
+    const rr = Math.sqrt(1 - y0 * y0)
+    for (const side of [-1, 1]) {
+      const dirs = arc((u) => new THREE.Vector3(Math.sin(u) * rr * side, y0 - 0.12 * Math.sin(u * 1.3), Math.cos(u) * rr), Math.PI * 0.98, Math.PI * 0.35 + r() * 0.15, 12)
+      if (dirs.length < 4) continue
+      lock(dirs, 0.085 + r() * 0.015, (t) => 0.04 + 0.04 * Math.sin(Math.PI * t))
+    }
+  }
+  // the sweep at the front: a couple of locks rolling up off the forehead and over
+  for (const [x, len] of [[-0.12, 1], [0.12, 0.85], [0.32, 0.7]] as const) {
+    const dirs = arc((u) => new THREE.Vector3(x + u * 0.55, 0.55 + u * 0.4, 0.82 - u * 0.9), 0, len, 12)
+    if (dirs.length >= 4) lock(dirs, 0.12, (t) => 0.07 + 0.18 * Math.sin(Math.PI * Math.min(1, t * 1.25)))
+  }
+  const curlGeo = mergeAll(lockGeos)
   face.add(mesh(curlGeo, hair))
-  face.add(fuzz(curlGeo, { count: 2400, length: [0.025, 0.08], width: 0.0013, color: '#4e3829', alpha: 0.7, seed: 11, curl: 1.5, splay: 1.0 }))
+  face.add(fuzz(curlGeo, { count: 3400, length: [0.025, 0.1], width: 0.0012, color: '#5a4131', alpha: 0.65, seed: 11, curl: 1.6, splay: 1.1 }))
 
   // ---------- moustache + beard ----------
   // One felted patch on the face surface instead of rows of beads: a short beard
