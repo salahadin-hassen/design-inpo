@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Menu, X } from 'lucide-react'
 
 // Pexels video 7222195 by cottonbro studio (Pexels license, free for commercial use)
-const VIDEO_URL = '/hero.mp4'
-const POSTER_URL = '/hero-poster.jpg'
+const VIDEO_URL = `${import.meta.env.BASE_URL}hero.mp4`
+const POSTER_URL = `${import.meta.env.BASE_URL}hero-poster.jpg`
 
 const FEATURES = ['Smart Therapy', 'Real-time Healing', 'Insights into outcomes']
 const LINKS = ['Story', 'Benefits', 'Connect']
