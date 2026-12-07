@@ -51,6 +51,8 @@ export default function Hero() {
 
   return (
     <section className="relative z-[1] flex h-screen flex-col justify-end overflow-hidden px-5 pb-12 sm:px-8 md:justify-center md:px-10 md:pb-0">
+      {/* phones: the copy sits over his chest, so fade the hoodie down behind it */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black/75 via-black/45 to-transparent md:hidden" />
       <div className="relative z-10 max-w-xl">
         <div
           className="pointer-events-none mb-5 select-none sm:mb-6"

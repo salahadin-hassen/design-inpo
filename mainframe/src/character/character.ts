@@ -595,7 +595,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     body.add(new THREE.Mesh(ring, metal))
     disposables.push(ring)
     const pts = [eyelet.clone().add(new THREE.Vector3(0, -0.01, -0.01))]
-    for (const [y, sway] of [[-0.2, 0.004], [-0.4, -0.006], [-0.6, 0.008], [-0.8, 0.0]] as const) {
+    for (const [y, sway] of [[-0.16, 0.004], [-0.32, -0.006], [-0.48, 0.004]] as const) {
       const x = side * (0.12 + 0.03 * -y) + sway
       const r = radiusAt(y)
       pts.push(new THREE.Vector3(x, y, Math.sqrt(Math.max(r * r - x * x, 0)) * DEPTH + fold(Math.asin(x / r), y) + 0.022))

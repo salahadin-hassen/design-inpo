@@ -120,15 +120,16 @@ export default function FeltCharacter() {
       const portrait = aspect < 0.9
       camera.fov = portrait ? 30 : 26
       const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
-      // on narrow screens back the camera off until the shoulders fit the width
-      const dist = portrait ? Math.max(7.2, 1.25 / (tanHalf * aspect)) : 5.3
+      // on phones it's a close-up like the inspo: the head fills most of the width,
+      // only the collar and shoulders show below it
+      const dist = portrait ? THREE.MathUtils.clamp(0.8 / (tanHalf * aspect), 5, 9) : 5.3
       camera.updateProjectionMatrix()
       const halfH = dist * tanHalf
       pixelAngle.value = (2 * tanHalf) / (buf.y * scale)
       const halfW = halfH * aspect
       // where the head sits on screen: right of the copy on wide screens, above it on phones
-      const sx = portrait ? 0.5 : aspect > 1.5 ? 0.67 : 0.64
-      const sy = portrait ? 0.7 : 0.56
+      const sx = portrait ? 0.53 : aspect > 1.5 ? 0.67 : 0.64
+      const sy = portrait ? 0.68 : 0.56
       charScreen.set(sx, sy)
       camera.position.set(headAnchor.x - (sx - 0.5) * 2 * halfW, headAnchor.y - (sy - 0.5) * 2 * halfH, dist)
       camera.lookAt(camera.position.x, camera.position.y, 0)
