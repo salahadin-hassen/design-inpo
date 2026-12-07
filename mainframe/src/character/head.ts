@@ -12,6 +12,12 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+const CHEEKS = [-1, 1].map((side) => {
+  const yaw = THREE.MathUtils.degToRad(31 * side)
+  const pitch = THREE.MathUtils.degToRad(-19)
+  return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)] as const
+})
+
 export function deformHead(p: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
   const { x, y, z } = p
   let X = x * 0.54
@@ -25,7 +31,14 @@ export function deformHead(p: THREE.Vector3, out = new THREE.Vector3()): THREE.V
   const crown = smooth(0.2, 1, y)
   X *= 1 - 0.06 * crown
   if (z < 0) Z *= 1.08 // fuller back of the skull
-  return out.set(X, Y, Z)
+  // round smiling cheeks, sculpted into the surface so there is no seam
+  let push = 0
+  for (const cx of CHEEKS) {
+    const d = 1 - (x * cx[0] + y * cx[1] + z * cx[2]) // 0 at the cheek centre
+    push += 0.045 * Math.exp(-d * d * 260)
+  }
+  const len = Math.hypot(X, Y, Z)
+  return out.set(X, Y, Z).multiplyScalar((len + push) / len)
 }
 
 export const dirFromAngles = (yawDeg: number, pitchDeg: number, out = new THREE.Vector3()) => {

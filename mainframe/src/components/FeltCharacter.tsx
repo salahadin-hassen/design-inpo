@@ -4,7 +4,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { aria } from '../character/bus'
 import { createBackdrop } from '../character/backdrop'
 import { buildCharacter } from '../character/character'
-import { LIGHT } from '../character/felt'
+import { bindShadow, LIGHT } from '../character/felt'
+import { pixelAngle } from '../character/strays'
 
 /**
  * Real-time felt puppet that replaces the scrub video. It looks at the
@@ -18,33 +19,79 @@ export default function FeltCharacter() {
     const host = hostRef.current
     if (!host) return
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-    const maxRatio = Math.min(window.devicePixelRatio, 1.5)
-    let ratio = maxRatio
-    renderer.setPixelRatio(ratio)
+    // The canvas runs at the screen's density; the character is drawn offscreen at
+    // `scale` of that, with MSAA that can be dropped at runtime on weak GPUs,
+    // then tone-mapped onto the painted backdrop.
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+    const canvasRatio = Math.min(window.devicePixelRatio, 1.5)
+    renderer.setPixelRatio(canvasRatio)
+    let scale = 1
+    let msaa = true
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.05
     renderer.outputColorSpace = THREE.SRGBColorSpace
     host.appendChild(renderer.domElement)
     Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' })
-    const gl = renderer.getContext()
-    const hardAlpha = (gl.getParameter(gl.SAMPLES) as number) === 0
+    const hdr = renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float')
+    const frameRT = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType })
 
     const scene = new THREE.Scene()
     const pmrem = new THREE.PMREMGenerator(renderer)
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = env
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFShadowMap
     const key = new THREE.DirectionalLight(LIGHT.keyColor, 2.4)
-    key.position.copy(LIGHT.key).multiplyScalar(10)
+    key.position.copy(LIGHT.key).multiplyScalar(8).add(new THREE.Vector3(0, 0.9, 0))
+    key.target.position.set(0, 0.9, 0)
+    key.castShadow = true
+    key.shadow.mapSize.set(1024, 1024)
+    Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.6, bottom: -1.2, near: 3, far: 14 })
+    key.shadow.camera.updateProjectionMatrix()
+    key.shadow.bias = -0.0004
+    key.shadow.normalBias = 0.01
+    key.shadow.radius = 3
+    scene.add(key.target)
+    bindShadow(key)
     const fill = new THREE.DirectionalLight(LIGHT.fillColor, 1.1)
     fill.position.copy(LIGHT.fill).multiplyScalar(10)
     scene.add(key, fill, new THREE.HemisphereLight(LIGHT.skyColor, LIGHT.groundColor, 0.6))
 
     const bg = createBackdrop(renderer)
-    scene.add(bg.mesh)
-    const rig = buildCharacter(hardAlpha)
+    const rig = buildCharacter(false)
     scene.add(rig.root)
-    if (import.meta.env.DEV) Object.assign(window, { __aria: { renderer, scene, stats: () => ({ ratio, frames, frameTime }) } })
+
+    // final pass: backdrop as painted, then the character tone-mapped over it
+    const post = new THREE.Scene()
+    const postCam = new THREE.Camera()
+    const comp = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        uniforms: { uFrame: { value: frameRT.texture } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uFrame; varying vec2 vUv;
+          void main() {
+            vec4 c = texture2D(uFrame, vUv);
+            if (c.a < 0.002) discard;
+            gl_FragColor = vec4(c.rgb / c.a, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            gl_FragColor = vec4(gl_FragColor.rgb * c.a, c.a);
+          }
+        `,
+      }),
+    )
+    comp.frustumCulled = false
+    comp.renderOrder = 1
+    post.add(bg.mesh, comp)
+    if (import.meta.env.DEV) Object.assign(window, { __aria: { renderer, scene, stats: () => ({ scale, msaa, frames, frameTime }) } })
 
     const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50)
     const headAnchor = new THREE.Vector3(0, 1.05, 0)
@@ -53,25 +100,26 @@ export default function FeltCharacter() {
     const layout = () => {
       const w = host.clientWidth
       const h = host.clientHeight
-      renderer.setPixelRatio(ratio)
       renderer.setSize(w, h, false)
+      const buf = renderer.getDrawingBufferSize(new THREE.Vector2())
+      frameRT.setSize(Math.round(buf.x * scale), Math.round(buf.y * scale))
       const aspect = w / h
       camera.aspect = aspect
       const portrait = aspect < 0.9
       camera.fov = portrait ? 30 : 26
       const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       // on narrow screens back the camera off until the shoulders fit the width
-      const dist = portrait ? Math.max(7.2, 1.25 / (tanHalf * aspect)) : 6.2
+      const dist = portrait ? Math.max(7.2, 1.25 / (tanHalf * aspect)) : 5.3
       camera.updateProjectionMatrix()
       const halfH = dist * tanHalf
+      pixelAngle.value = (2 * tanHalf) / (buf.y * scale)
       const halfW = halfH * aspect
       // where the head sits on screen: right of the copy on wide screens, above it on phones
-      const sx = portrait ? 0.5 : aspect > 1.5 ? 0.7 : 0.66
+      const sx = portrait ? 0.5 : aspect > 1.5 ? 0.67 : 0.64
       const sy = portrait ? 0.7 : 0.56
       charScreen.set(sx, sy)
       camera.position.set(headAnchor.x - (sx - 0.5) * 2 * halfW, headAnchor.y - (sy - 0.5) * 2 * halfH, dist)
       camera.lookAt(camera.position.x, camera.position.y, 0)
-      const buf = renderer.getDrawingBufferSize(new THREE.Vector2())
       bg.paint(buf.x, buf.y, sx, sy - 0.08)
     }
     layout()
@@ -134,18 +182,30 @@ export default function FeltCharacter() {
         nodAge: (now - aria.nodAt) / 1000,
         calm,
       })
+      renderer.setRenderTarget(frameRT)
+      renderer.setClearColor(0x000000, 0)
+      renderer.clear()
       renderer.render(scene, camera)
+      renderer.setRenderTarget(null)
+      renderer.render(post, postCam)
 
-      // keep it smooth on weak GPUs: trade resolution for frame rate
+      // keep it smooth on weak GPUs: first drop MSAA, then resolution
       frames++
       frameTime += dt
-      if (frames === 40) {
+      if (frames === 45) {
         const avg = frameTime / frames
-        if (avg > 1 / 45 && ratio > 0.7) {
-          ratio = Math.max(0.7, ratio * 0.88)
-          layout()
-        } else if (avg < 1 / 58 && ratio < maxRatio) {
-          ratio = Math.min(maxRatio, ratio * 1.1)
+        if (avg > 1 / 45) {
+          if (msaa) {
+            msaa = false
+            frameRT.samples = 0
+            frameRT.dispose()
+            rig.setMsaa(false)
+          } else if (scale > 0.6) {
+            scale = Math.max(0.6, scale * 0.88)
+            layout()
+          }
+        } else if (avg < 1 / 57 && scale < 1) {
+          scale = Math.min(1, scale * 1.08)
           layout()
         }
         frames = 0
@@ -162,6 +222,9 @@ export default function FeltCharacter() {
       window.removeEventListener('pointerdown', onMove)
       rig.dispose()
       bg.dispose()
+      frameRT.dispose()
+      comp.geometry.dispose()
+      comp.material.dispose()
       env.dispose()
       pmrem.dispose()
       renderer.dispose()

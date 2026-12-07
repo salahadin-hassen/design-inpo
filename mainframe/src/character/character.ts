@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { feltMaterial, feltMesh, type FeltOptions } from './felt'
+import { strays, type StrayOptions } from './strays'
 import { blobs, headGeometry, headPatch, mergeAll, rng, surf } from './head'
 
 /**
@@ -9,7 +10,7 @@ import { blobs, headGeometry, headPatch, mergeAll, rng, surf } from './head'
  */
 
 const COLORS = {
-  skin: { color: '#664330', color2: '#6f4a36', sss: '#94402e' },
+  skin: { color: '#73503a', color2: '#7c5640', sss: '#9c4632' },
   hair: { color: '#121010', color2: '#2a201b', sss: '#2a0e0c' },
   hoodie: { color: '#1b1b1e', color2: '#2b2a2f', sss: '#2a0c10' },
 }
@@ -39,9 +40,10 @@ function eyeTexture(): THREE.CanvasTexture {
   c.height = h
   const g = c.getContext('2d')!
   const white = g.createLinearGradient(0, 0, 0, h)
-  white.addColorStop(0, '#f6f1ea')
-  white.addColorStop(0.55, '#efe6dc')
-  white.addColorStop(1, '#d9b9ae')
+  white.addColorStop(0, '#efe8df')
+  white.addColorStop(0.22, '#e6dccf')
+  white.addColorStop(0.4, '#c9b0a3')
+  white.addColorStop(1, '#9e7f74')
   g.fillStyle = white
   g.fillRect(0, 0, w, h)
   const irisRow = h * (30 / 180)
@@ -81,6 +83,8 @@ function eyeTexture(): THREE.CanvasTexture {
 export interface CharacterRig {
   root: THREE.Group
   head: THREE.Object3D
+  /** loose fibres: alpha-to-coverage with MSAA, plain blending without */
+  setMsaa(on: boolean): void
   update(dt: number, t: number, input: RigInput): void
   dispose(): void
 }
@@ -99,8 +103,15 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const disposables: { dispose(): void }[] = []
   const felt = (o: FeltOptions) => {
     const m = feltMaterial(o, hardAlpha)
-    disposables.push(m)
+    disposables.push(m, m.userData.base as THREE.Material)
     return m
+  }
+  const strayMaterials: THREE.ShaderMaterial[] = []
+  const fuzz = (g: THREE.BufferGeometry, o: StrayOptions) => {
+    const f = strays(g, { ...o, hardAlpha })
+    disposables.push(f.material as THREE.Material)
+    strayMaterials.push(f.material as THREE.ShaderMaterial)
+    return f
   }
   const mesh = (g: THREE.BufferGeometry, m: THREE.ShaderMaterial) => {
     disposables.push(g)
@@ -127,11 +138,15 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const noseBulb = nose.point.clone().addScaledVector(nose.normal, 0.068)
   const skin = felt({
     ...COLORS.skin,
-    fuzz: 0.01,
+    fuzz: 0.012,
     fiberScale: 120,
-    bump: 0.22,
-    rim: 0.8,
+    bump: 0.07,
+    rim: 0.45,
     shells: 9,
+    grain: 0.55,
+    faceFuzz: 0.07,
+    castShadow: true,
+    translucency: 0.35,
     spots: [
       { at: surf(-34, -16).point, radius: 0.16, color: '#b0503c', strength: 0.32 },
       { at: surf(34, -16).point, radius: 0.16, color: '#b0503c', strength: 0.32 },
@@ -155,32 +170,34 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     bridgeItems.push({ at: s.point.clone().addScaledVector(s.normal, 0.008 + (10 - p) * 0.0022), r: 0.045 - (10 - p) * 0.0006 })
   }
   noseParts.push(blobs(bridgeItems, 16))
+  // soft nostril wings, tucked into the bulb so the nose stays one round shape
   noseParts.push(
     blobs(
       [-1, 1].map((s) => {
-        const w = surf(8 * s, -15)
-        return { at: w.point.clone().addScaledVector(w.normal, 0.02), r: 0.05, normal: w.normal, flat: 0.8 }
+        const w = surf(6.5 * s, -14)
+        return { at: w.point.clone().addScaledVector(w.normal, 0.018), r: 0.042, normal: w.normal, flat: 0.7 }
       }),
       18,
     ),
   )
   const ears = [-1, 1].map((s) => {
     const e = surf(89 * s, -4)
-    const g = new THREE.SphereGeometry(0.14, 28, 20)
-    g.scale(0.42, 1, 0.7)
+    const g = new THREE.SphereGeometry(0.165, 28, 20)
+    g.scale(0.42, 1, 0.72)
     g.rotateY(deg(-12 * s))
     const at = e.point.clone().addScaledVector(e.normal, 0.025)
     at.z -= 0.03
     g.translate(at.x, at.y, at.z)
     return g
   })
-  const headSkin = mesh(mergeAll([headGeometry(), ...noseParts, ...ears]), skin)
+  const headGeo = mergeAll([headGeometry(), ...noseParts, ...ears])
+  const headSkin = mesh(headGeo, skin)
   face.add(headSkin)
 
   const neckGeo = new THREE.CylinderGeometry(0.15, 0.16, 0.62, 40, 8, true)
   neckGeo.translate(0, 0.4, -0.06)
   neckGeo.deleteAttribute('uv')
-  const neckSkin = felt({ ...COLORS.skin, fuzz: 0.01, fiberScale: 120, bump: 0.22, rim: 0.7, shells: 6, yShade: [0.3, 0.7, 0.45] })
+  const neckSkin = felt({ ...COLORS.skin, fuzz: 0.01, fiberScale: 120, bump: 0.07, grain: 0.55, faceFuzz: 0.07, rim: 0.7, shells: 6, castShadow: true, translucency: 0.4, yShade: [0.3, 0.7, 0.45] })
   neck.add(mesh(neckGeo, neckSkin))
 
   // ---------- eyes ----------
@@ -199,7 +216,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   disposables.push(eyeGeo)
   const lidGeo = new THREE.SphereGeometry(0.13, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2)
   lidGeo.deleteAttribute('uv')
-  const lidMat = felt({ ...COLORS.skin, fuzz: 0.008, fiberScale: 120, bump: 0.22, rim: 0.7, shells: 6 })
+  const lidMat = felt({ ...COLORS.skin, fuzz: 0.008, fiberScale: 120, bump: 0.07, grain: 0.55, faceFuzz: 0.07, rim: 0.7, shells: 6, castShadow: true })
 
   const eyes = [eyeL, eyeR].map((s, i) => {
     const side = i === 0 ? -1 : 1
@@ -207,6 +224,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     socket.position.copy(eyeCenter(s))
     socket.rotation.y = deg(7 * side)
     const ball = new THREE.Mesh(eyeGeo, eyeMat)
+    ball.receiveShadow = true
     socket.add(ball)
     const lid = mesh(lidGeo.clone(), lidMat)
     socket.add(lid)
@@ -216,8 +234,8 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   disposables.push(lidGeo)
 
   // ---------- brows ----------
-  const hair = felt({ ...COLORS.hair, fuzz: 0.028, fiberScale: 95, curly: 1, bump: 1.3, rim: 1.25, shells: 8 })
-  const fineHair = felt({ ...COLORS.hair, fuzz: 0.012, fiberScale: 110, curly: 0.6, bump: 1.1, rim: 1.1, shells: 6 })
+  const hair = felt({ ...COLORS.hair, fuzz: 0.028, fiberScale: 95, curly: 1, bump: 1.3, rim: 1.25, shells: 8, castShadow: true })
+  const fineHair = felt({ ...COLORS.hair, fuzz: 0.012, fiberScale: 110, curly: 0.6, bump: 1.1, rim: 1.1, shells: 6, castShadow: true })
   const brows = [-1, 1].map((side) => {
     const items = []
     for (let k = 0; k <= 12; k++) {
@@ -228,7 +246,9 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       items.push({ at: s.point.clone().addScaledVector(s.normal, 0.012), r: 0.034 * (1 - 0.4 * t), normal: s.normal, flat: 0.55 })
     }
     const g = new THREE.Group()
-    g.add(mesh(blobs(items, 6), fineHair))
+    const browGeo = blobs(items, 6)
+    g.add(mesh(browGeo, fineHair))
+    g.add(fuzz(browGeo, { count: 140, length: [0.008, 0.022], width: 0.0016, color: '#2a1d17', alpha: 0.85, seed: 30 + side }))
     face.add(g)
     return g
   })
@@ -260,7 +280,9 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       flat: 0.75,
     })
   }
-  face.add(mesh(blobs(curls, 6), hair))
+  const curlGeo = blobs(curls, 6)
+  face.add(mesh(curlGeo, hair))
+  face.add(fuzz(curlGeo, { count: 2600, length: [0.02, 0.07], width: 0.0022, color: '#3b2b22', alpha: 0.9, seed: 11, curl: 0.9, splay: 0.9 }))
 
   // ---------- moustache + beard ----------
   const facial: { at: THREE.Vector3; r: number; normal: THREE.Vector3; flat: number; stretch?: THREE.Vector3 }[] = []
@@ -268,9 +290,10 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     const s = surf(yaw, pitch)
     facial.push({ at: s.point.clone().addScaledVector(s.normal, lift), r: rr, normal: s.normal, flat: 0.5, stretch })
   }
+  // thin moustache that rides the smile: corners lift with the lip line
   for (let k = 0; k <= 14; k++) {
-    const yaw = -18 + (36 * k) / 14
-    put(yaw, -29.5 - 1.2 * (yaw / 18) ** 2, 0.017 * (1 - 0.35 * Math.abs(yaw / 18)), 0.008, new THREE.Vector3(1.6, 1, 1))
+    const yaw = -16 + (32 * k) / 14
+    put(yaw, -30 + 5.5 * (yaw / 16) ** 2, 0.015 * (1 - 0.4 * Math.abs(yaw / 16)), 0.008, new THREE.Vector3(1.6, 1, 1))
   }
   for (let yaw = -13; yaw <= 13; yaw += 3.8) {
     for (let pitch = -46; pitch >= -76; pitch -= 4.2) {
@@ -289,7 +312,16 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       put(yaw - side * 1.2, pitch + 3.2, 0.02 + 0.004 * (1 - t), 0.004)
     }
   }
-  face.add(mesh(blobs(facial, 6), fineHair))
+  const facialGeo = blobs(facial, 6)
+  face.add(mesh(facialGeo, fineHair))
+  face.add(fuzz(facialGeo, { count: 700, length: [0.01, 0.03], width: 0.0016, color: '#2e211b', alpha: 0.85, seed: 12, curl: 0.8 }))
+  // a light down of loose fibres over the skin, densest where it turns away (cheeks, jaw, ears)
+  face.add(
+    fuzz(headGeo, {
+      count: 1600, length: [0.006, 0.02], width: 0.0014, color: '#9a6a4c', alpha: 0.55, seed: 13, curl: 0.7, splay: 1.1,
+      keep: (_p, n) => n.z < 0.75 || Math.random() < 0.35,
+    }),
+  )
 
   // ---------- mouth ----------
   const mouth = new THREE.Group()
@@ -299,7 +331,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const smilePts: THREE.Vector3[] = []
   for (let k = 0; k <= 10; k++) {
     const yaw = -21 + (42 * k) / 10
-    smilePts.push(surf(yaw, -37 + 7.5 * (yaw / 21) ** 2, 0.004).point.sub(mouthAt.point))
+    smilePts.push(surf(yaw, -37 + 11 * (yaw / 21) ** 2, 0.004).point.sub(mouthAt.point))
   }
   const smileCurve = new THREE.CatmullRomCurve3(smilePts)
   const lipLine = new THREE.TubeGeometry(smileCurve, 48, 0.011, 10)
@@ -311,35 +343,93 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   })
   const lipMat = felt({ color: '#3a1912', color2: '#4a2219', sss: '#6a1a12', fuzz: 0.006, fiberScale: 90, bump: 0.5, rim: 0.4, shells: 5 })
   mouth.add(mesh(mergeAll([lipLine, ...ends]), lipMat))
-  const mouthOpen = new THREE.Group()
-  mouthOpen.position.copy(mouthAt.normal).multiplyScalar(-0.012)
-  mouthOpen.position.y -= 0.012
-  mouth.add(mouthOpen)
-  const cavity = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 32, 16),
-    new THREE.MeshStandardMaterial({ color: '#2a0a0c', roughness: 0.85 }),
-  )
-  cavity.scale.set(0.085, 0.05, 0.035)
-  const teeth = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 24, 12),
-    new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 0.35 }),
-  )
-  teeth.scale.set(0.062, 0.017, 0.03)
-  teeth.position.set(0, 0.03, 0.008)
-  mouthOpen.add(cavity, teeth)
-  mouthOpen.scale.y = 0.001
-  disposables.push(cavity.geometry, cavity.material as THREE.Material, teeth.geometry, teeth.material as THREE.Material)
+  // The opening is drawn on the face: a dark strip between the smile line and a
+  // lower lip that drops (most in the middle) as he talks, with teeth along the top.
+  const COLS = 18
+  const smilePitch = (yaw: number) => -37 + 11 * (yaw / 21) ** 2
+  const stripGeo = () => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((COLS + 1) * 2 * 3), 3))
+    const idx: number[] = []
+    for (let c = 0; c < COLS; c++) idx.push(c * 2, c * 2 + 1, c * 2 + 2, c * 2 + 1, c * 2 + 3, c * 2 + 2)
+    g.setIndex(idx)
+    return g
+  }
+  const flatMat = (color: string, order: number) => {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 - order, polygonOffsetUnits: -2 - order })
+    disposables.push(m)
+    return m
+  }
+  const opening = new THREE.Mesh(stripGeo(), flatMat('#2a0b0b', 0))
+  const teethStrip = new THREE.Mesh(stripGeo(), flatMat('#ece4d8', 1))
+  for (const m of [opening, teethStrip]) {
+    m.frustumCulled = false
+    m.renderOrder = 2
+    disposables.push(m.geometry)
+    mouth.add(m)
+  }
+  const fillStrip = (mesh: THREE.Mesh, top: (yaw: number) => number, bottom: (yaw: number) => number) => {
+    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute
+    for (let c = 0; c <= COLS; c++) {
+      const yaw = -19 + (38 * c) / COLS
+      const a = surf(yaw, top(yaw), 0.009).point.sub(mouthAt.point)
+      const b = surf(yaw, bottom(yaw), 0.009).point.sub(mouthAt.point)
+      pos.setXYZ(c * 2, a.x, a.y, a.z)
+      pos.setXYZ(c * 2 + 1, b.x, b.y, b.z)
+    }
+    pos.needsUpdate = true
+    mesh.geometry.computeVertexNormals()
+  }
+  let shownOpen = -1
+  const setOpen = (open: number) => {
+    if (Math.abs(open - shownOpen) < 0.01) return
+    shownOpen = open
+    const visible = open > 0.03
+    opening.visible = teethStrip.visible = visible
+    if (!visible) return
+    const drop = (yaw: number) => open * 12 * (1 - (yaw / 19) ** 2)
+    fillStrip(opening, (y) => smilePitch(y) + 0.3, (y) => smilePitch(y) - drop(y))
+    fillStrip(teethStrip, (y) => smilePitch(y) + 0.3, (y) => smilePitch(y) - Math.min(drop(y), 1.8) * 0.8)
+  }
+  setOpen(0)
 
   // ---------- glasses ----------
   const frameMat = new THREE.MeshStandardMaterial({ color: '#121212', metalness: 0.75, roughness: 0.26, envMapIntensity: 1.2 })
-  const lensMat = new THREE.MeshPhysicalMaterial({
-    color: '#dfeaf5',
+  // Clear lenses: no tint over the eyes, just a faint diagonal glint added on top.
+  const lensMat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.1,
-    roughness: 0.03,
-    metalness: 0,
-    envMapIntensity: 1.6,
     depthWrite: false,
+    // add light to the colour only; leave coverage (alpha) untouched for the composite
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+    uniforms: { uTilt: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vFacing;
+      void main() {
+        vUv = uv;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vec3 n = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
+        vFacing = abs(dot(n, normalize(cameraPosition - w.xyz)));
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTilt;
+      varying vec2 vUv;
+      varying float vFacing;
+      void main() {
+        vec2 p = vUv - 0.5;
+        float d = p.x + p.y * 1.1 + uTilt;
+        float streak = smoothstep(0.1, 0.0, abs(d - 0.18)) * 0.07 + smoothstep(0.035, 0.0, abs(d - 0.3)) * 0.05;
+        float edge = smoothstep(0.38, 0.5, length(p)) * 0.05;
+        float a = (streak + edge) * (1.15 - vFacing * 0.5);
+        gl_FragColor = vec4(vec3(a), 0.0);
+      }
+    `,
   })
   disposables.push(frameMat, lensMat)
   const glasses = new THREE.Group()
@@ -355,7 +445,9 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   for (const c of rimCenters) {
     const rimGeo = new THREE.TorusGeometry(rimR, 0.0105, 12, 72)
     rimGeo.translate(c.x, c.y, c.z)
-    glasses.add(new THREE.Mesh(rimGeo, frameMat))
+    const rimMesh = new THREE.Mesh(rimGeo, frameMat)
+    rimMesh.castShadow = true
+    glasses.add(rimMesh)
     const lens = new THREE.Mesh(new THREE.CircleGeometry(rimR, 48), lensMat)
     lens.position.copy(c)
     glasses.add(lens)
@@ -388,7 +480,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   }
 
   // ---------- hoodie ----------
-  const cloth = felt({ ...COLORS.hoodie, fuzz: 0.02, fiberScale: 58, bump: 1, rim: 1.5, shells: 9 })
+  const cloth = felt({ ...COLORS.hoodie, fuzz: 0.02, fiberScale: 58, bump: 0.6, grain: 0.6, faceFuzz: 0.12, rim: 1.5, shells: 9, castShadow: true })
   const profile = [
     [0.19, 0.06], [0.24, 0.0], [0.42, -0.06], [0.66, -0.15], [0.9, -0.3], [1.08, -0.52], [1.18, -0.85], [1.22, -1.4], [1.22, -3.2], [1.22, -6],
   ].map(([x, y]) => new THREE.Vector2(x, y))
@@ -403,7 +495,9 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const hoodBack = new THREE.SphereGeometry(0.42, 40, 24)
   hoodBack.scale(1.05, 0.55, 0.52)
   hoodBack.translate(0, 0.1, -0.3)
-  body.add(mesh(mergeAll([torso, hood, hoodBack]), cloth))
+  const clothGeo = mergeAll([torso, hood, hoodBack])
+  body.add(mesh(clothGeo, cloth))
+  body.add(fuzz(clothGeo, { count: 3200, length: [0.012, 0.045], width: 0.0018, color: '#4a4850', alpha: 0.7, seed: 14, curl: 0.7, keep: (p) => p.y > -1.7 }))
 
   const ribMat = felt({ color: '#141416', color2: '#232327', sss: '#200a0c', fuzz: 0.008, fiberScale: 140, bump: 1.4, rim: 1.1, shells: 6 })
   const rib = new THREE.TorusGeometry(0.19, 0.028, 12, 56)
@@ -508,13 +602,21 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
 
     mouth.scale.set(1 + 0.14 * s.joy - 0.12 * s.open, 1 + 0.1 * s.joy, 1)
     mouth.position.copy(mouthAt.point).y += 0.008 * s.joy
-    mouthOpen.scale.y = Math.max(0.001, s.open)
+    setOpen(s.open)
   }
 
   return {
     root,
     head,
     update,
+    setMsaa(on: boolean) {
+      for (const m of strayMaterials) {
+        m.alphaToCoverage = on
+        m.transparent = !on
+        m.depthWrite = on
+        m.needsUpdate = true
+      }
+    },
     dispose() {
       root.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose()

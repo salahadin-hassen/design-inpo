@@ -40,17 +40,17 @@ export function createBackdrop(renderer: THREE.WebGLRenderer) {
         float aspect = uRes.x / uRes.y;
         vec2 p = (uv - uCenter) * vec2(aspect, 1.0);
         vec2 w = vec2(fbm(p * 1.6 + uTime * 0.015), fbm(p * 1.6 - uTime * 0.012 + 5.2));
-        float r = length(p) + (fbm(p * 2.4 + w * 1.8) - 0.5) * 0.34;
+        float r = length(p) + (fbm(p * 2.4 + w * 2.2) - 0.5) * 0.46;
         // watercolour: soft terraces with darker pigment pooling at each edge
         float bands = r * 3.4;
         float terrace = (floor(bands) + smoothstep(0.0, 0.9, fract(bands))) / 3.4;
-        float edge = smoothstep(0.82, 1.0, fract(bands)) * 0.025;
-        float t = mix(r, terrace, 0.35);
+        float edge = smoothstep(0.86, 1.0, fract(bands)) * 0.05;
+        float t = mix(r, terrace, 0.6);
         vec3 col = mix(uBright, uMid, smoothstep(0.05, 0.75, t));
         col = mix(col, uDeep, smoothstep(0.6, 1.45, t));
         col *= 1.0 - edge;
-        col *= 0.94 + 0.1 * fbm(uv * vec2(aspect, 1.0) * 9.0);
-        col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.018;
+        col *= 0.975 + 0.05 * fbm(uv * vec2(aspect, 1.0) * 5.0);
+        col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.008;
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }
