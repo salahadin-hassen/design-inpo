@@ -20,7 +20,8 @@ npm run dev
 | [`aurai/`](aurai) | Aurai: video hero for a wellness companion app | React, TypeScript, Tailwind |
 | [`cinematic/`](cinematic) | Cinematic: full-screen streaming hero with a video background ([README](cinematic/README.md)) | React, Tailwind v4 |
 | [`equilibrium/`](equilibrium) | Equilibrium: landing page | React, TypeScript, Tailwind |
-| [`mainframe/`](mainframe) | Mainframe®: hero with a scroll-scrubbed video and a typewriter headline | React, TypeScript, Tailwind |
+| [`mainframe/`](mainframe) | Mainframe®: hero with a real-time 3D needle-felted character that follows the cursor, and a typewriter headline | React, TypeScript, Tailwind, Three.js |
+| [`mainframe-inspo/`](mainframe-inspo) | Mainframe® (original): the inspiration, a hero with a scroll-scrubbed video | React, TypeScript, Tailwind |
 | [`wanderful/`](wanderful) | Wanderful: travel landing page | React, TypeScript, Tailwind, GSAP |
 
 ### Static pages

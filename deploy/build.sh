@@ -9,7 +9,7 @@ OUT="$ROOT/site"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-VITE_APPS=(alwayzz aurai cinematic equilibrium mainframe wanderful)
+VITE_APPS=(alwayzz aurai cinematic equilibrium mainframe mainframe-inspo wanderful)
 STATIC_PAGES=(evolve grass-footer meadowbell offline planet-jumping sora-ya vantage vesper)
 
 echo "== splash-squad (root)"
