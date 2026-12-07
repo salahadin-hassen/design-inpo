@@ -253,9 +253,9 @@ const fragmentShader = /* glsl */ `
       // felt reads smooth face-on and fuzzy at the silhouette
       float facing = abs(dot(normalize(vWorldNormal), normalize(cameraPosition - vWorldPos)));
       alpha *= mix(1.0, uFaceFuzz, smoothstep(0.15, 0.95, facing));
-      // solid-or-nothing fibres: partial coverage dithers into a visible grain
-      if (alpha < 0.5) discard;
-      alpha = 1.0;
+      // soft fibre edges, blended (alpha-to-coverage dithered into a visible grain)
+      alpha *= 0.85;
+      if (alpha < 0.03) discard;
     }
     #endif
 
@@ -351,7 +351,7 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
   }
   // two programs over the same uniforms: the solid layer has no discard, so the GPU
   // can reject hidden pixels early; the shells (with discard) are drawn after it
-  const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: { SHELLS: '' } })
+  const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: { SHELLS: '' }, transparent: true, depthWrite: true })
   const base = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms })
   m.userData.base = base
   void hardAlpha // fibres are solid-or-nothing now, so no alpha-to-coverage either way

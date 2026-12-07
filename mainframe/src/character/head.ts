@@ -20,16 +20,16 @@ const CHEEKS = [-1, 1].map((side) => {
 
 export function deformHead(p: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
   const { x, y, z } = p
-  let X = x * 0.54
-  let Y = y * 0.8
-  let Z = z * 0.64
-  const jaw = smooth(0.0, -1, y) // 0 at the cheekbones, 1 at the chin
-  X *= 1 - 0.09 * jaw
-  Z *= 1 - 0.14 * jaw
-  Z += 0.06 * jaw * Math.max(z, 0) // chin juts forward a little
-  Y -= 0.07 * jaw
-  const crown = smooth(0.2, 1, y)
-  X *= 1 - 0.06 * crown
+  // a rounder puppet head: full cheeks down to the jaw, then a broad rounded chin
+  let X = x * 0.56
+  let Y = y * (y > 0 ? 0.76 : 0.7)
+  let Z = z * 0.62
+  const low = smooth(-0.15, -1, y) // 0 above the jaw, 1 at the chin
+  X *= 1 - 0.2 * low * low
+  Z *= 1 - 0.1 * low
+  Z += 0.05 * low * Math.max(z, 0) // chin sits a touch forward
+  const crown = smooth(0.25, 1, y)
+  X *= 1 - 0.05 * crown
   if (z < 0) Z *= 1.08 // fuller back of the skull
   // round smiling cheeks, sculpted into the surface so there is no seam
   let push = 0
@@ -81,8 +81,8 @@ export function headGeometry(): THREE.BufferGeometry {
  * A copy of the head surface, lifted slightly, keeping only the triangles
  * whose direction passes `keep`. Used for the felted scalp under the curls.
  */
-export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, lift: number): THREE.BufferGeometry {
-  const src = new THREE.SphereGeometry(1, 64, 48).toNonIndexed()
+export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, lift: number, detail = 64): THREE.BufferGeometry {
+  const src = new THREE.SphereGeometry(1, detail, Math.round(detail * 0.75)).toNonIndexed()
   const pos = src.attributes.position as THREE.BufferAttribute
   const out: number[] = []
   const normals: number[] = []

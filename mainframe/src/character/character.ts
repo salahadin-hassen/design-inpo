@@ -46,8 +46,8 @@ function eyeTexture(): THREE.CanvasTexture {
   white.addColorStop(1, '#9e7f74')
   g.fillStyle = white
   g.fillRect(0, 0, w, h)
-  const irisRow = h * (30 / 180)
-  const pupilRow = h * (13 / 180)
+  const irisRow = h * (36 / 180)
+  const pupilRow = h * (15 / 180)
   const iris = g.createLinearGradient(0, 0, 0, irisRow)
   iris.addColorStop(0, '#1d0f07')
   iris.addColorStop(0.45, '#4a2a15')
@@ -146,7 +146,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     grain: 0.55,
     faceFuzz: 0.07,
     castShadow: true,
-    translucency: 0.35,
+    translucency: 0.2,
     spots: [
       { at: surf(-34, -16).point, radius: 0.16, color: '#b0503c', strength: 0.32 },
       { at: surf(34, -16).point, radius: 0.16, color: '#b0503c', strength: 0.32 },
@@ -155,7 +155,6 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       { at: surf(-90, -4).point, radius: 0.09, color: '#5a3220', strength: 0.45 },
       { at: surf(90, -4).point, radius: 0.09, color: '#5a3220', strength: 0.45 },
       { at: noseBulb, radius: 0.1, color: '#a35a40', strength: 0.35 },
-      { at: surf(0, -38).point, radius: 0.08, color: '#6e3326', strength: 0.4 },
     ],
   })
 
@@ -235,7 +234,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
 
   // ---------- brows ----------
   const hair = felt({ ...COLORS.hair, fuzz: 0.028, fiberScale: 95, curly: 1, bump: 1.3, rim: 1.25, shells: 8, castShadow: true })
-  const fineHair = felt({ ...COLORS.hair, fuzz: 0.012, fiberScale: 110, curly: 0.6, bump: 1.1, rim: 1.1, shells: 6, castShadow: true })
+  const browMat = felt({ ...COLORS.hair, color: '#1c1410', color2: '#33241b', fuzz: 0.01, fiberScale: 110, curly: 0.4, bump: 0.8, grain: 0.7, faceFuzz: 0.4, rim: 1, shells: 6, castShadow: true })
   const brows = [-1, 1].map((side) => {
     const items = []
     for (let k = 0; k <= 12; k++) {
@@ -247,7 +246,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     }
     const g = new THREE.Group()
     const browGeo = blobs(items, 6)
-    g.add(mesh(browGeo, fineHair))
+    g.add(mesh(browGeo, browMat))
     g.add(fuzz(browGeo, { count: 140, length: [0.008, 0.022], width: 0.0016, color: '#2a1d17', alpha: 0.85, seed: 30 + side }))
     face.add(g)
     return g
@@ -285,41 +284,44 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   face.add(fuzz(curlGeo, { count: 2600, length: [0.02, 0.07], width: 0.0022, color: '#3b2b22', alpha: 0.9, seed: 11, curl: 0.9, splay: 0.9 }))
 
   // ---------- moustache + beard ----------
-  const facial: { at: THREE.Vector3; r: number; normal: THREE.Vector3; flat: number; stretch?: THREE.Vector3 }[] = []
-  const put = (yaw: number, pitch: number, rr: number, lift = 0.006, stretch?: THREE.Vector3) => {
-    const s = surf(yaw, pitch)
-    facial.push({ at: s.point.clone().addScaledVector(s.normal, lift), r: rr, normal: s.normal, flat: 0.5, stretch })
-  }
-  // thin moustache that rides the smile: corners lift with the lip line
-  for (let k = 0; k <= 14; k++) {
-    const yaw = -16 + (32 * k) / 14
-    put(yaw, -30 + 5.5 * (yaw / 16) ** 2, 0.015 * (1 - 0.4 * Math.abs(yaw / 16)), 0.008, new THREE.Vector3(1.6, 1, 1))
-  }
-  for (let yaw = -13; yaw <= 13; yaw += 3.8) {
-    for (let pitch = -46; pitch >= -76; pitch -= 4.2) {
-      const wide = 13 - Math.max(0, (-pitch - 64) * 0.35)
-      if (Math.abs(yaw) > wide) continue
-      if (pitch > -50 && Math.abs(yaw) > 6) continue // soul patch is narrow
-      put(yaw + (r() - 0.5) * 1.5, pitch + (r() - 0.5) * 1.5, 0.028 + r() * 0.012, 0.01)
+  // One felted patch on the face surface instead of rows of beads: a short beard
+  // along the jaw, a fuller goatee, and a thin moustache that rides the smile.
+  // The edge wobbles a little so it reads as wool, not as a drawn outline.
+  const wobble = (yaw: number, pitch: number) =>
+    Math.sin(yaw * 0.83 + pitch * 0.31) * 0.6 + Math.sin(yaw * 2.1 - pitch * 1.7) * 0.45 + Math.sin(pitch * 3.3 + yaw) * 0.3
+  const inBeard = (yaw: number, pitch: number) => {
+    const a = Math.abs(yaw)
+    const w = wobble(yaw, pitch)
+    // goatee: broad at the chin, a narrow soul patch under the lip
+    if (pitch < -45 + w && pitch > -86) {
+      const half = pitch > -51 ? 4.5 : 12.5 - Math.max(0, (-pitch - 70) * 0.25)
+      if (a < half + w * 1.2) return true
     }
-  }
-  for (const side of [-1, 1]) {
-    for (let k = 0; k <= 26; k++) {
-      const t = k / 26
-      const yaw = side * (13 + 66 * t)
-      const pitch = -64 + 54 * Math.pow(t, 1.25)
-      put(yaw, pitch, 0.024 + 0.008 * (1 - t), 0.005)
-      put(yaw - side * 1.2, pitch + 3.2, 0.02 + 0.004 * (1 - t), 0.004)
+    // jaw band from the chin up to the sideburns, thinning as it climbs
+    if (a >= 8 && a <= 81) {
+      const t = (a - 12) / 67
+      // sits on the face side of the jaw (not under it) so it reads as a band from the front
+      const center = -59 + 50 * Math.pow(Math.max(t, 0), 1.2)
+      const half = 7.5 - 4 * Math.max(t, 0)
+      if (Math.abs(pitch - center) < half + w) return true
     }
+    // moustache
+    if (a < 15.5 + w * 0.6) {
+      const c = -30.2 + 5.5 * (yaw / 16) ** 2
+      if (Math.abs(pitch - c) < 1.9 - 0.7 * (a / 16) + w * 0.25) return true
+    }
+    return false
   }
-  const facialGeo = blobs(facial, 6)
-  face.add(mesh(facialGeo, fineHair))
-  face.add(fuzz(facialGeo, { count: 700, length: [0.01, 0.03], width: 0.0016, color: '#2e211b', alpha: 0.85, seed: 12, curl: 0.8 }))
+  const beardMat = felt({ ...COLORS.hair, color: '#17110e', color2: '#2a1d16', fuzz: 0.014, fiberScale: 120, curly: 0.7, bump: 0.9, grain: 0.8, faceFuzz: 0.75, rim: 1, shells: 7, castShadow: true })
+  // lifted clear of the skin's own fuzz (0.012) so the beard sits on top of it
+  const beardGeo = headPatch(inBeard, 0.026, 200)
+  face.add(mesh(beardGeo, beardMat))
+  face.add(fuzz(beardGeo, { count: 900, length: [0.008, 0.026], width: 0.0015, color: '#2e211b', alpha: 0.8, seed: 12, curl: 0.9 }))
   // a light down of loose fibres over the skin, densest where it turns away (cheeks, jaw, ears)
   face.add(
     fuzz(headGeo, {
       count: 1600, length: [0.006, 0.02], width: 0.0014, color: '#9a6a4c', alpha: 0.55, seed: 13, curl: 0.7, splay: 1.1,
-      keep: (_p, n) => n.z < 0.75 || Math.random() < 0.35,
+      keep: (p, n) => n.z < 0.75 || Math.sin(p.x * 913.1 + p.y * 377.7) > 0.3,
     }),
   )
 
@@ -434,7 +436,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   disposables.push(frameMat, lensMat)
   const glasses = new THREE.Group()
   face.add(glasses)
-  const rimR = 0.152
+  const rimR = 0.16
   const rimCenters = [eyeL, eyeR].map((s, i) => {
     const c = eyeCenter(s)
     c.z += 0.152
@@ -443,7 +445,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     return c
   })
   for (const c of rimCenters) {
-    const rimGeo = new THREE.TorusGeometry(rimR, 0.0105, 12, 72)
+    const rimGeo = new THREE.TorusGeometry(rimR, 0.0072, 10, 72)
     rimGeo.translate(c.x, c.y, c.z)
     const rimMesh = new THREE.Mesh(rimGeo, frameMat)
     rimMesh.castShadow = true
@@ -461,7 +463,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       new THREE.Vector3(cr.x - rimR * 0.94, cr.y + 0.04, cr.z),
     ),
     24,
-    0.009,
+    0.0065,
     8,
   )
   glasses.add(new THREE.Mesh(bridge, frameMat))
@@ -474,7 +476,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       surf(side * 86, 2, 0.05).point,
       surf(side * 100, -6, 0.03).point,
     ]
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0085, 8)
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0062, 8)
     glasses.add(new THREE.Mesh(g, frameMat))
     disposables.push(g)
   }
@@ -595,7 +597,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     for (const e of eyes) {
       e.ball.rotation.set(-s.eyePitch, s.eyeYaw, 0)
       // happy eyes squint a little; the lid follows the gaze down, but never hides the iris
-      const rest = Math.min(deg(-30 + 9 * s.joy) - s.eyePitch * 0.35, deg(-14))
+      const rest = Math.min(deg(-44 + 10 * s.joy) - s.eyePitch * 0.3, deg(-22))
       e.lid.rotation.x = THREE.MathUtils.lerp(rest, deg(72), s.blink)
     }
     for (const b of brows) b.position.y = 0.022 * s.joy + 0.008 * s.open + (s.eyePitch > 0 ? s.eyePitch * 0.04 : 0)
