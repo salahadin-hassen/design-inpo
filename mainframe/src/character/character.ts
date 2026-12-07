@@ -389,7 +389,8 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const stubbleTop = (a: number) => -47 + 37 * THREE.MathUtils.smoothstep(a, 15, 80)
   const inStubble = (yaw: number, pitch: number) => {
     const a = Math.abs(yaw)
-    return a < 84 && pitch < stubbleTop(a) + wobble(yaw, pitch) && pitch > -88
+    // never under the beard itself: two layers that close together fight when he turns
+    return a < 84 && pitch < stubbleTop(a) + wobble(yaw, pitch) && pitch > -88 && !inBeard(yaw, pitch)
   }
   const stubbleWeight = (yaw: number, pitch: number) => {
     const a = Math.abs(yaw)
@@ -399,7 +400,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     return 0.47 * up * side + 0.04
   }
   const beardMat = felt({ ...COLORS.hair, color: '#140e0b', color2: '#2e2119', fuzz: 0.016, fiberScale: 105, curly: 0.9, bump: 1.1, grain: 0.9, faceFuzz: 0.8, sheen: 0.45, rim: 1, shells: 7, castShadow: true, edge: true })
-  const stubbleMat = felt({ ...COLORS.hair, color: '#1d1410', color2: '#33251c', fuzz: 0.009, fiberScale: 150, curly: 0.6, bump: 0.8, grain: 0.9, faceFuzz: 0.9, sheen: 0.3, rim: 0.8, shells: 5, edge: true })
+  const stubbleMat = felt({ ...COLORS.hair, color: '#1d1410', color2: '#33251c', fuzz: 0.009, fiberScale: 95, curly: 0.6, bump: 0.8, grain: 0.9, faceFuzz: 0.9, sheen: 0.3, rim: 0.8, shells: 5, edge: true })
   // lifted clear of the skin's own fuzz (0.012) so the beard sits on top of it
   const beardGeo = headPatch(inBeard, 0.03, 200, 1.2)
   face.add(mesh(beardGeo, beardMat))

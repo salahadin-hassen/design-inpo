@@ -260,15 +260,18 @@ const fragmentShader = /* glsl */ `
     // patches (hair cap, beard) end in a ragged felted border, not a cut line:
     // the solid layer stops where the fibres get sparse, the shells reach a little past it
     float cut = 0.0;
+    float alpha = 1.0;
     #ifdef EDGE
       cut = vEdge - (0.1 + 0.5 * (1.0 - f));
       #ifndef SHELLS
-        if (cut < 0.0) discard;
+        // blended over about a pixel, so the border and any patchiness don't crawl as the head turns
+        float aa = max(fwidth(cut), 0.03);
+        alpha = smoothstep(-aa, aa, cut);
+        if (alpha < 0.02) discard;
       #endif
     #endif
 
     // shells: keep only dense fibres, thinning toward the tips
-    float alpha = 1.0;
     #ifdef SHELLS
     if (vLayer > 0.0) {
       float threshold = 0.18 + vLayer * 0.62;
@@ -383,7 +386,8 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
   // can reject hidden pixels early; the shells (with discard) are drawn after it
   const edge: Record<string, string> = o.edge ? { EDGE: '' } : {}
   const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: { SHELLS: '', ...edge }, transparent: true, depthWrite: true })
-  const base = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: edge })
+  // a patch's solid layer blends at its ragged border, so it draws with the transparent pass
+  const base = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: edge, transparent: Boolean(o.edge), depthWrite: true })
   m.userData.base = base
   void hardAlpha // fibres are solid-or-nothing now, so no alpha-to-coverage either way
   m.userData.shells = shells
