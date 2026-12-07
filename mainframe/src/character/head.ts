@@ -87,6 +87,8 @@ export function headPatch(
   detail = 64,
   /** width in degrees of a soft border: triangles reach this far past the edge and carry aEdge */
   soft = 0,
+  /** scales aEdge by position: below ~0.6 the patch turns sparse and patchy, like stubble */
+  weight?: (yawDeg: number, pitchDeg: number) => number,
 ): THREE.BufferGeometry {
   const src = new THREE.SphereGeometry(1, detail, Math.round(detail * 0.75)).toNonIndexed()
   const pos = src.attributes.position as THREE.BufferAttribute
@@ -132,7 +134,7 @@ export function headPatch(
       a.fromBufferAttribute(pos, i + k).normalize()
       const vy = THREE.MathUtils.radToDeg(Math.atan2(a.x, a.z))
       const vp = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(a.y, -1, 1)))
-      edges.push(coverage(vy, vp))
+      edges.push(coverage(vy, vp) * (weight ? weight(vy, vp) : 1))
       const s = surf(vy, vp)
       deformHead(a, a).multiplyScalar(1 + lift)
       out.push(a.x, a.y, a.z)

@@ -365,39 +365,47 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   face.add(fuzz(curlGeo, { count: 3400, length: [0.025, 0.1], width: 0.0012, color: '#5a4131', alpha: 0.65, seed: 11, curl: 1.6, splay: 1.1 }))
 
   // ---------- moustache + beard ----------
-  // One felted patch on the face surface instead of rows of beads: a short beard
-  // along the jaw, a fuller goatee, and a thin moustache that rides the smile.
-  // The edge wobbles a little so it reads as wool, not as a drawn outline.
+  // Like the photo: a short full chin beard joined to a thin soul patch, a light
+  // moustache, and patchy stubble that thins out up the jaw (no hard chinstrap).
   const wobble = (yaw: number, pitch: number) =>
     Math.sin(yaw * 0.83 + pitch * 0.31) * 0.6 + Math.sin(yaw * 2.1 - pitch * 1.7) * 0.45 + Math.sin(pitch * 3.3 + yaw) * 0.3
   const inBeard = (yaw: number, pitch: number) => {
     const a = Math.abs(yaw)
     const w = wobble(yaw, pitch)
-    // goatee: broad at the chin, a narrow soul patch under the lip
-    if (pitch < -45 + w && pitch > -86) {
-      const half = pitch > -51 ? 4.5 : 12.5 - Math.max(0, (-pitch - 70) * 0.25)
-      if (a < half + w * 1.2) return true
+    // soul patch under the lip, widening into a rounded chin beard that wraps under the chin
+    if (pitch < -45.5 + w * 0.5 && pitch > -90) {
+      const grow = THREE.MathUtils.smoothstep(-pitch, 49.5, 58)
+      const half = 3.5 + 16 * grow - Math.max(0, -pitch - 82) * 0.8
+      if (a < half + w) return true
     }
-    // jaw band from the chin up to the sideburns, thinning as it climbs
-    if (a >= 8 && a <= 81) {
-      const t = (a - 12) / 67
-      // sits on the face side of the jaw (not under it) so it reads as a band from the front
-      const center = -59 + 50 * Math.pow(Math.max(t, 0), 1.2)
-      const half = 7.5 - 4 * Math.max(t, 0)
-      if (Math.abs(pitch - center) < half + w) return true
-    }
-    // moustache
-    if (a < 15.5 + w * 0.6) {
+    // moustache: thin, a little sparser at the corners
+    if (a < 15 + w * 0.5) {
       const c = -30.2 + 5.5 * (yaw / 16) ** 2
-      if (Math.abs(pitch - c) < 2.3 - 0.8 * (a / 16) + w * 0.08) return true
+      if (Math.abs(pitch - c) < 2 - 0.7 * (a / 16) + w * 0.08) return true
     }
     return false
   }
+  // stubble: lower cheeks and jaw, from beside the chin up to the sideburns
+  const stubbleTop = (a: number) => -47 + 37 * THREE.MathUtils.smoothstep(a, 15, 80)
+  const inStubble = (yaw: number, pitch: number) => {
+    const a = Math.abs(yaw)
+    return a < 84 && pitch < stubbleTop(a) + wobble(yaw, pitch) && pitch > -88
+  }
+  const stubbleWeight = (yaw: number, pitch: number) => {
+    const a = Math.abs(yaw)
+    // patchy (well under 0.6): fullest along the jaw line, thinning up the cheek and toward the ear
+    const up = THREE.MathUtils.smoothstep(stubbleTop(a) - pitch, 0, 12)
+    const side = 1 - 0.4 * THREE.MathUtils.smoothstep(a, 30, 82)
+    return 0.47 * up * side + 0.04
+  }
   const beardMat = felt({ ...COLORS.hair, color: '#140e0b', color2: '#2e2119', fuzz: 0.016, fiberScale: 105, curly: 0.9, bump: 1.1, grain: 0.9, faceFuzz: 0.8, sheen: 0.45, rim: 1, shells: 7, castShadow: true, edge: true })
+  const stubbleMat = felt({ ...COLORS.hair, color: '#1d1410', color2: '#33251c', fuzz: 0.009, fiberScale: 150, curly: 0.6, bump: 0.8, grain: 0.9, faceFuzz: 0.9, sheen: 0.3, rim: 0.8, shells: 5, edge: true })
   // lifted clear of the skin's own fuzz (0.012) so the beard sits on top of it
-  const beardGeo = headPatch(inBeard, 0.026, 200, 1.0)
+  const beardGeo = headPatch(inBeard, 0.03, 200, 1.2)
   face.add(mesh(beardGeo, beardMat))
-  face.add(fuzz(beardGeo, { count: 1500, length: [0.008, 0.028], width: 0.0012, color: '#3d2c22', alpha: 0.75, seed: 12, curl: 1.3 }))
+  face.add(fuzz(beardGeo, { count: 1100, length: [0.008, 0.03], width: 0.0012, color: '#3d2c22', alpha: 0.75, seed: 12, curl: 1.3 }))
+  const stubbleGeo = headPatch(inStubble, 0.024, 200, 3, stubbleWeight)
+  face.add(mesh(stubbleGeo, stubbleMat))
   // a light down of loose fibres over the skin, densest where it turns away (cheeks, jaw, ears)
   face.add(
     fuzz(headGeo, {
