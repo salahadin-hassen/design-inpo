@@ -485,49 +485,128 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   }
 
   // ---------- hoodie ----------
-  const cloth = felt({ ...COLORS.hoodie, fuzz: 0.02, fiberScale: 58, bump: 0.6, grain: 0.6, faceFuzz: 0.12, rim: 1.5, shells: 9, castShadow: true })
-  const profile = [
-    [0.19, 0.06], [0.24, 0.0], [0.42, -0.06], [0.66, -0.15], [0.9, -0.3], [1.08, -0.52], [1.18, -0.85], [1.22, -1.4], [1.22, -3.2], [1.22, -6],
-  ].map(([x, y]) => new THREE.Vector2(x, y))
-  const torso = new THREE.LatheGeometry(profile, 72)
-  torso.scale(1, 1, 0.6)
+  // A pullover hoodie: rounded shoulders with hanging sleeves and soft folds,
+  // the hood folded down behind the neck with its rolled edges crossing at the
+  // front, seams, and drawstrings coming out of metal eyelets.
+  const cloth = felt({ ...COLORS.hoodie, color: '#18181b', color2: '#24232a', fuzz: 0.018, fiberScale: 58, bump: 0.6, grain: 0.6, faceFuzz: 0.05, rim: 1.3, sheen: 0.14, shells: 9, castShadow: true })
+  const seamMat = felt({ color: '#0c0c0e', color2: '#141417', sss: '#100406', fuzz: 0.005, fiberScale: 140, bump: 0.6, grain: 0.4, faceFuzz: 0.2, rim: 0.6, sheen: 0.05, shells: 4 })
+
+  // torso silhouette (radius by height), smoothed into a lookup so seams and strings can sit on it
+  const profilePts = [
+    [0.2, 0.06], [0.3, 0.0], [0.5, -0.07], [0.74, -0.16], [0.94, -0.3], [1.08, -0.47], [1.15, -0.7], [1.17, -1.0], [1.15, -1.6], [1.13, -3], [1.13, -6],
+  ].map(([x, y]) => new THREE.Vector3(x, y, 0))
+  const profileCurve = new THREE.CatmullRomCurve3(profilePts, false, 'centripetal')
+  const profile = profileCurve.getSpacedPoints(80).map((v) => new THREE.Vector2(v.x, v.y))
+  const DEPTH = 0.6 // front-to-back squash of the round lathe
+  const radiusAt = (y: number) => {
+    for (let k = 1; k < profile.length; k++) {
+      const a = profile[k - 1]
+      const b = profile[k]
+      if (y <= a.y && y >= b.y) return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y || 1)
+    }
+    return profile[profile.length - 1].x
+  }
+  const fold = (phi: number, y: number) =>
+    (0.014 * Math.sin(phi * 7 + y * 2.1) + 0.009 * Math.sin(phi * 13 - y * 3.7)) * THREE.MathUtils.smoothstep(-y, 0.25, 0.9)
+  /** a point on the hoodie front/sides: phi 0 is centre front, positive to his left */
+  const torsoAt = (phi: number, y: number, lift = 0) => {
+    const r = radiusAt(y) + fold(phi, y) + lift
+    return new THREE.Vector3(r * Math.sin(phi), y, r * Math.cos(phi) * DEPTH)
+  }
+
+  // seam of the lathe goes at the back (phiStart = pi), where it is never seen
+  const torso = new THREE.LatheGeometry(profile, 96, Math.PI)
   torso.deleteAttribute('uv')
-  torso.computeVertexNormals()
-  const hood = new THREE.TorusGeometry(0.3, 0.115, 24, 72)
-  hood.rotateX(Math.PI / 2)
-  hood.scale(1.18, 0.9, 1.0)
-  hood.translate(0, 0.05, -0.05)
-  const hoodBack = new THREE.SphereGeometry(0.42, 40, 24)
-  hoodBack.scale(1.05, 0.55, 0.52)
-  hoodBack.translate(0, 0.1, -0.3)
-  const clothGeo = mergeAll([torso, hood, hoodBack])
+  {
+    const pos = torso.attributes.position as THREE.BufferAttribute
+    const v = new THREE.Vector3()
+    for (let k = 0; k < pos.count; k++) {
+      v.fromBufferAttribute(pos, k)
+      const phi = Math.atan2(v.x, v.z)
+      const r = Math.hypot(v.x, v.z)
+      const rr = r + fold(phi, v.y)
+      pos.setXYZ(k, rr * Math.sin(phi), v.y, rr * Math.cos(phi) * DEPTH)
+    }
+    torso.computeVertexNormals()
+  }
+  const sleeves = [-1, 1].map((side) => {
+    const g = new THREE.CapsuleGeometry(0.26, 1.8, 10, 28)
+    g.deleteAttribute('uv')
+    g.rotateZ(side * 0.08)
+    g.translate(side * 0.95, -1.5, -0.04)
+    return g
+  })
+  // the hood, folded down: a soft mass behind the neck
+  const hoodMass = new THREE.SphereGeometry(0.5, 40, 24)
+  hoodMass.deleteAttribute('uv')
+  hoodMass.scale(0.95, 0.48, 0.44)
+  hoodMass.translate(0, 0.1, -0.34)
+  // its rolled edges wrap the neck and cross over at the front (his right over his left)
+  const hoodEdges = [-1, 1].map((side) => {
+    const over = side > 0 ? 0.014 : 0
+    const pts = [
+      new THREE.Vector3(0, 0.15, -0.31),
+      new THREE.Vector3(side * 0.2, 0.14, -0.24),
+      new THREE.Vector3(side * 0.28, 0.1, -0.06),
+      new THREE.Vector3(side * 0.22, 0.03, 0.12),
+      new THREE.Vector3(side * 0.09, -0.05, 0.22 + over),
+      new THREE.Vector3(-side * 0.04, -0.11, 0.25 + over),
+      new THREE.Vector3(-side * 0.08, -0.22, 0.2),
+    ]
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.048, 16)
+    g.deleteAttribute('uv')
+    return g
+  })
+  const clothGeo = mergeAll([torso, ...sleeves, hoodMass, ...hoodEdges])
   body.add(mesh(clothGeo, cloth))
-  body.add(fuzz(clothGeo, { count: 3200, length: [0.012, 0.045], width: 0.0018, color: '#4a4850', alpha: 0.7, seed: 14, curl: 0.7, keep: (p) => p.y > -1.7 }))
+  body.add(fuzz(clothGeo, { count: 2600, length: [0.01, 0.035], width: 0.0016, color: '#38373e', alpha: 0.55, seed: 14, curl: 0.7, keep: (p) => p.y > -1.15 && Math.abs(p.x) < 0.8 }))
 
-  const ribMat = felt({ color: '#141416', color2: '#232327', sss: '#200a0c', fuzz: 0.008, fiberScale: 140, bump: 1.4, rim: 1.1, shells: 6 })
-  const rib = new THREE.TorusGeometry(0.19, 0.028, 12, 56)
-  rib.rotateX(Math.PI / 2)
-  rib.scale(1.06, 1, 0.78)
-  rib.translate(0, 0.08, -0.02)
-  body.add(mesh(rib, ribMat))
+  // seams: shoulders, armholes and the top of the front pocket
+  const seam = (pts: THREE.Vector3[], closed = false) => {
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), pts.length * 6, 0.0075, 6, closed)
+    g.deleteAttribute('uv')
+    body.add(mesh(g, seamMat))
+  }
+  const deg2 = THREE.MathUtils.degToRad
+  for (const side of [-1, 1]) {
+    seam(Array.from({ length: 8 }, (_, k) => {
+      const t = k / 7
+      return torsoAt(side * deg2(60 + 30 * t), -0.1 - 0.36 * t, 0.004)
+    }))
+    seam(Array.from({ length: 14 }, (_, k) => {
+      const t = k / 13
+      return torsoAt(side * deg2(90 - 34 * Math.sin(t * Math.PI)), -0.46 - 0.62 * t, 0.004)
+    }))
+  }
+  seam(Array.from({ length: 16 }, (_, k) => {
+    const t = k / 15
+    const phi = deg2(-46 + 92 * t)
+    return torsoAt(phi, -1.55 - 0.18 * Math.abs(Math.sin(phi * 2.2)), 0.004)
+  }))
 
+  // drawstrings out of eyelets on the hood edge, lying on the chest
   const stringMat = felt({ color: '#d6d0c6', color2: '#c4bdb1', sss: '#5a3a30', fuzz: 0.005, fiberScale: 160, bump: 0.8, rim: 0.6, shells: 4 })
   const metal = new THREE.MeshStandardMaterial({ color: '#b9b4ab', metalness: 0.9, roughness: 0.3 })
   disposables.push(metal)
   for (const side of [-1, 1]) {
-    const pts = [
-      new THREE.Vector3(side * 0.1, 0.02, 0.27),
-      new THREE.Vector3(side * 0.115, -0.18, 0.4),
-      new THREE.Vector3(side * 0.13, -0.42, 0.5),
-      new THREE.Vector3(side * 0.14, -0.66, 0.55),
-    ]
+    const eyelet = new THREE.Vector3(side * 0.12, -0.035, 0.235 + (side > 0 ? 0.014 : 0) + 0.05)
+    const ring = new THREE.TorusGeometry(0.019, 0.006, 8, 20)
+    ring.translate(eyelet.x, eyelet.y, eyelet.z)
+    body.add(new THREE.Mesh(ring, metal))
+    disposables.push(ring)
+    const pts = [eyelet.clone().add(new THREE.Vector3(0, -0.01, -0.01))]
+    for (const [y, sway] of [[-0.2, 0.004], [-0.4, -0.006], [-0.6, 0.008], [-0.8, 0.0]] as const) {
+      const x = side * (0.12 + 0.03 * -y) + sway
+      const r = radiusAt(y)
+      pts.push(new THREE.Vector3(x, y, Math.sqrt(Math.max(r * r - x * x, 0)) * DEPTH + fold(Math.asin(x / r), y) + 0.022))
+    }
     const curve = new THREE.CatmullRomCurve3(pts)
-    const g = new THREE.TubeGeometry(curve, 32, 0.013, 8)
+    const g = new THREE.TubeGeometry(curve, 40, 0.012, 8)
     g.deleteAttribute('uv')
     body.add(mesh(g, stringMat))
-    const tip = new THREE.CylinderGeometry(0.016, 0.016, 0.07, 12)
     const end = curve.getPoint(1)
-    tip.translate(end.x, end.y - 0.03, end.z + 0.005)
+    const tip = new THREE.CylinderGeometry(0.015, 0.015, 0.07, 12)
+    tip.translate(end.x, end.y - 0.03, end.z)
     body.add(new THREE.Mesh(tip, metal))
     disposables.push(tip)
   }
