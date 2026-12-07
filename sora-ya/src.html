@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sora-ya Tea</title>
+<style>
+/*FONTS*/
+:root{
+  --paper:#EFE8DC;--sheet:#F5F0E7;--ink:#1A1612;--muted:#74695C;--cobalt:#7A4A26;
+  --rule:rgba(26,22,18,.9);--ease:cubic-bezier(.2,.8,.2,1);
+  --H:min(37vh,25vw);
+  --sans:"Inter Tight","Noto Sans JP",system-ui,sans-serif;
+  --serif:"Newsreader",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-family:var(--sans)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:var(--ink);text-decoration:none}
+:focus{outline:none}
+:focus-visible{outline:1px solid var(--cobalt);outline-offset:3px}
+@media (pointer:fine){html,body,button,a{cursor:none}}
+
+.lbl{font-family:var(--sans);font-weight:600;font-size:10.5px;line-height:1;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.box{display:inline-flex;align-items:center;height:21px;padding:0 8px;border:1px solid var(--rule)}
+
+/* grain */
+.grain{position:fixed;inset:0;z-index:40;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 0 0 0 .44 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:220px 220px}
+
+/* top bar */
+.top{position:fixed;left:0;right:0;top:0;height:84px;padding:0 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:10}
+.top .back{justify-self:start}
+.top .right{justify-self:end}
+.logo{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--cobalt)}
+.logo .k{font-family:"Noto Serif SC",serif;font-weight:700;font-size:22px;line-height:1;letter-spacing:.04em}
+.logo .r{font-family:var(--sans);font-weight:600;font-size:9px;line-height:1;letter-spacing:.34em;padding-left:.34em}
+
+/* tabs */
+.tabs{position:fixed;left:50%;top:calc(50% - var(--H)/2 - 86px);transform:translateX(-50%);display:flex;z-index:10}
+.tabs button{position:relative;z-index:1;height:23px;padding:0 11px;border:1px solid var(--rule);margin-left:-1px;display:inline-flex;align-items:center;transition:color .45s var(--ease)}
+.tabs button:first-of-type{margin-left:0}
+.tabs button.on{color:#fff}
+.tabs .ind{position:absolute;left:0;top:0;height:23px;width:0;background:var(--cobalt);transition:width .6s var(--ease),transform .6s var(--ease)}
+
+/* shelf */
+.shelf{position:fixed;left:0;right:0;top:calc(50% - var(--H)/2 - 40px);height:calc(var(--H) + 80px);
+  perspective:2200px;perspective-origin:50% 50%;touch-action:pan-y;z-index:2}
+.stage{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.tape{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.face{position:absolute;top:calc(var(--hh) / -2);height:var(--hh);background-repeat:no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fx{--fw:calc(var(--ws) * .1317 + 1.5px);width:var(--fw);left:calc(var(--fw) / -2);
+  transform:rotateY(var(--th)) translateZ(calc(var(--ws) / 2));filter:brightness(calc(1 - var(--shade, 0)))}
+.sp{display:none}
+.cv{visibility:hidden;width:var(--d);left:calc(var(--d) / -2);transform:rotateY(180deg) translateZ(calc(var(--ws) / 2))}
+.shd{position:absolute;left:0;top:0;width:calc(var(--ws) * 1.5);height:calc(var(--ws) * .34);margin:calc(var(--ws) * -.17) 0 0 calc(var(--ws) * -.75);
+  background:radial-gradient(closest-side,rgba(26,22,18,.3),rgba(26,22,18,.12) 55%,rgba(26,22,18,0));pointer-events:none;will-change:transform}
+
+/* play ring */
+.play{position:fixed;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:1px solid var(--cobalt);color:var(--cobalt);
+  background:rgba(239,232,220,.75);display:flex;align-items:center;justify-content:center;z-index:12;transform:scale(0)}
+.play svg{width:12px;height:12px;margin-left:2px;display:block}
+
+/* caption */
+.cap{position:fixed;left:50%;top:calc(50% + var(--H)/2 + 30px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none;z-index:5}
+.mask{position:relative;overflow:hidden;width:min(92vw,760px);text-align:center}
+.mask>span{display:block}
+.mask>span+span{position:absolute;left:0;top:0;width:100%}
+.cap-name{font-family:var(--serif);font-weight:400;font-size:31px;line-height:1.12;letter-spacing:-.01em}
+.cap-sub{color:var(--cobalt);font-weight:500}
+.cap-y{font-family:var(--sans);font-weight:500;font-size:11px;line-height:1.2;letter-spacing:.08em}
+
+/* arrows */
+.arrow{position:fixed;top:calc(50% + var(--H)/2 + 40px);width:44px;height:44px;margin-top:-22px;display:flex;align-items:center;justify-content:center;z-index:12}
+.arrow svg{width:18px;height:10px;display:block;overflow:visible}
+.arrow.prev{left:20px}.arrow.next{right:20px}
+
+/* footer */
+.foot{position:fixed;left:32px;right:32px;bottom:26px;display:flex;justify-content:space-between;z-index:10}
+
+/* cursor */
+.cursor{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:100;pointer-events:none;display:none;visibility:hidden}
+@media (pointer:fine){.cursor{display:block}}
+.cursor .ring{position:absolute;inset:0;border:1.5px solid var(--ink);border-radius:50%;background-color:transparent;
+  transition:transform .5s var(--ease),background-color .4s var(--ease),border-color .4s var(--ease)}
+.cursor .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);transition:transform .4s var(--ease)}
+.cursor .cl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:600 10px/1.25 var(--sans);letter-spacing:.1em;color:#fff;transform:scale(0);transition:transform .45s var(--ease)}
+.cursor.spine .ring{transform:scale(.72)}
+.cursor.btn .ring{transform:scale(.55)}
+.cursor.btn .dot{transform:scale(0)}
+.cursor.open .ring{transform:scale(1.75);background-color:var(--cobalt);border-color:var(--cobalt)}
+.cursor.open .dot{transform:scale(0)}
+.cursor.open .cl{transform:scale(1)}
+
+/* detail */
+.detail{position:fixed;inset:0;z-index:60;background:var(--sheet);visibility:hidden;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);
+  column-gap:4vw;padding:110px 6vw 56px 7vw}
+.detail .close{position:absolute;left:32px;top:31px;z-index:2}
+.detail .band{position:absolute;left:0;right:0;top:0;height:84px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.dtext{align-self:center;max-width:520px;display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.dm{overflow:hidden;max-width:100%}
+.dm>*{display:block}
+.d-sub{color:var(--cobalt)}
+.d-name{font-family:var(--serif);font-weight:400;font-size:clamp(44px,5.4vw,84px);line-height:1;letter-spacing:-.025em;padding-bottom:.06em}
+.d-meta{color:var(--muted)}
+.d-desc{font-family:var(--serif);font-weight:400;font-size:17px;line-height:1.5;max-width:42ch}
+.d-cred{font-family:var(--serif);font-style:italic;font-weight:400;font-size:15px;line-height:1.3;color:var(--muted)}
+.d-btn{display:inline-flex !important;align-items:center;height:44px;padding:0 20px;border:1px solid var(--cobalt);color:var(--cobalt);margin-top:10px}
+.dart{align-self:center;justify-self:center;height:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.dart svg{height:min(100%,78vh);aspect-ratio:474/1247;width:auto;display:block;overflow:visible}
+
+/* mobile */
+@media (max-width:767px){
+  :root{--H:min(50vw,33svh)}
+  .top{height:64px;padding:0 16px}
+  .logo .k{font-size:17px}.logo .r{font-size:7.5px}
+  .top .lbl{font-size:9px}
+  .top .right{display:none}
+  .tabs{top:calc(50% - var(--H)/2 - 70px)}
+  .tabs button{padding:0 7px;font-size:9px}
+  .cap-name{font-size:24px}
+  .arrow.prev{left:6px}.arrow.next{right:6px}
+  .foot{left:16px;right:16px;bottom:18px}
+  .foot .lbl{font-size:9px}
+  .detail{display:flex;flex-direction:column;overflow-y:auto;padding:84px 22px 40px;gap:24px}
+  .dart{order:-1;height:46svh;flex:none;align-self:center}
+  .dart svg{height:46svh}
+  .dtext{align-self:stretch}
+  .d-name{font-size:42px}
+  .d-desc{font-size:16px}
+  .detail .close{left:16px;top:21px}
+  .detail .band{height:64px}
+  .detail .logo .k{font-size:17px}.detail .logo .r{font-size:7.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="lbl box back" href="#">Back / 戻る</a>
+  <div class="logo" aria-label="Sora-ya Tea"><span class="k">空屋茶房</span><span class="r">SORA-YA TEA</span></div>
+  <span class="lbl right">Blends 春夏秋冬</span>
+</header>
+
+<nav class="tabs" aria-label="Categories">
+  <span class="ind"></span>
+  <button class="lbl" data-dec="all">All / すべて</button>
+  <button class="lbl" data-dec="spring">Spring</button>
+  <button class="lbl" data-dec="summer">Summer</button>
+  <button class="lbl" data-dec="autumn">Autumn</button>
+  <button class="lbl" data-dec="winter">Winter</button>
+</nav>
+
+<section class="shelf" aria-label="Tea shelf"><div class="stage"></div></section>
+
+<button class="play" aria-label="Open tea"><svg viewBox="0 0 12 12"><path d="M1 0 L12 6 L1 12 Z" fill="currentColor"/></svg></button>
+
+<div class="cap" aria-live="polite">
+  <div class="mask cap-name"></div>
+  <div class="mask lbl cap-sub"></div>
+  <div class="mask cap-y"></div>
+</div>
+
+<button class="arrow prev" aria-label="Previous tea"><svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 1 L1 5 L5 9 M1 5 L17 5"/></svg></button>
+<button class="arrow next" aria-label="Next tea"><svg viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13 1 L17 5 L13 9 M17 5 L1 5"/></svg></button>
+
+<footer class="foot">
+  <span class="lbl">© Sora-ya Tea House.</span>
+  <span class="lbl"><a href="#">IG</a> / <a href="#">TT</a></span>
+</footer>
+
+<div class="grain"></div>
+
+<div class="detail" role="dialog" aria-modal="true" aria-label="Tea detail">
+  <button class="lbl box close">Close / 閉じる</button>
+  <div class="band"><div class="logo"><span class="k">空屋茶房</span><span class="r">SORA-YA TEA</span></div></div>
+  <div class="dtext">
+    <div class="dm"><span class="lbl d-sub"></span></div>
+    <div class="dm"><h1 class="d-name"></h1></div>
+    <div class="dm"><span class="lbl d-meta"></span></div>
+    <div class="dm"><p class="d-desc"></p></div>
+    <div class="dm"><p class="d-cred">Blended and packed at Sora-ya. 茶房</p></div>
+    <div class="dm"><button class="lbl d-btn">Add to cart / カートに入れる</button></div>
+  </div>
+  <div class="dart">
+    <svg viewBox="0 0 474 1247" aria-hidden="true">
+      <defs>
+        <filter id="ink" filterUnits="userSpaceOnUse" x="-200" y="-200" width="874" height="1647">
+          <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="3" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="120" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <mask id="inkm" maskUnits="userSpaceOnUse" x="-200" y="-200" width="874" height="1647">
+          <g filter="url(#ink)" fill="#fff">
+            <circle cx="150" cy="457" r="0"/><circle cx="340" cy="831" r="0"/><circle cx="250" cy="166" r="0"/>
+            <circle cx="90" cy="1053" r="0"/><circle cx="400" cy="346" r="0"/><circle cx="260" cy="1192" r="0"/>
+            <circle cx="230" cy="651" r="0"/>
+          </g>
+        </mask>
+        <clipPath id="artclip"><rect width="474" height="1247"/></clipPath>
+      </defs>
+      <g clip-path="url(#artclip)" mask="url(#inkm)">
+        <image class="art-img" preserveAspectRatio="none"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="cursor" aria-hidden="true"><div class="ring"></div><div class="dot"></div><div class="cl"><span>OPEN</span><span>開く</span></div></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- media ---------- */
+const SHEET = {
+  covers: ['https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261202_120550_7fc881f1-07d6-45d1-b51b-7533d3bbf50d.png&w=1360&q=85', 1360, 2048],
+  spines: ['https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261202_120553_f4d2b661-a709-410f-ac07-bc0337f0c428.png&w=2336&q=85', 2336, 1744],
+};
+const CROP = {
+  'spine-sakura':['spines',124,128,256,708],     'cover-sakura':['covers',48,36,236,596],
+  'spine-peach':['spines',492,128,260,708],      'cover-peach':['covers',392,36,236,596],
+  'spine-fukamushi':['spines',860,128,256,708],  'cover-fukamushi':['covers',736,36,236,596],
+  'spine-yuzu':['spines',1224,128,260,708],      'cover-yuzu':['covers',1080,36,232,596],
+  'spine-jasmine':['spines',1592,128,260,708],   'cover-jasmine':['covers',48,712,236,596],
+  'spine-matcha':['spines',1960,128,260,708],    'cover-matcha':['covers',392,712,236,596],
+  'spine-hojicha':['spines',124,912,256,700],    'cover-hojicha':['covers',736,712,236,596],
+  'spine-genmai':['spines',492,912,260,700],     'cover-genmai':['covers',1080,712,232,596],
+  'spine-umehoji':['spines',860,912,256,700],    'cover-umehoji':['covers',48,1388,236,608],
+  'spine-hojigenmai':['spines',1224,912,260,700],'cover-hojigenmai':['covers',392,1388,236,608],
+  'spine-wakocha':['spines',1592,912,260,700],   'cover-wakocha':['covers',736,1388,236,608],
+  'spine-toho':['spines',1960,912,260,700],      'cover-toho':['covers',1080,1388,232,608],
+};
+Object.values(SHEET).forEach(([u]) => { const i = new Image(); i.src = u; });
+
+/* ---------- data ---------- */
+const ITEMS = [
+  {id:'sakura',t:'Sakura Black Tea',ro:'SAKURA KOCHA',jp:'桜の紅茶',y:'80G',k:'spring',m:'Spring / Black tea / 80G',p:'Japanese black tea scented with salted cherry blossom, picked in the first week of April.'},
+  {id:'peach',t:'White Peach Sencha',ro:'HAKUTO SENCHA',jp:'白桃煎茶',y:'80G',k:'spring',m:'Spring / Green tea / 80G',p:'Bright first-flush sencha with dried white peach, soft and sweet in the cup.'},
+  {id:'fukamushi',t:'Deep Steamed Sencha',ro:'FUKAMUSHI SENCHA',jp:'深蒸し煎茶',y:'80G',k:'spring',m:'Spring / Green tea / 80G',p:'Steamed twice as long as ordinary sencha for a deep, rounded, almost buttery brew.'},
+  {id:'yuzu',t:'Yuzu Sencha',ro:'YUZU SENCHA',jp:'柚子煎茶',y:'80G',k:'summer',m:'Summer / Green tea / 80G',p:'Sencha with sun-dried yuzu peel, made to be brewed cold and poured over ice.'},
+  {id:'jasmine',t:'Jasmine',ro:'MATSURIKA CHA',jp:'茉莉花茶',y:'80G',k:'summer',m:'Summer / Scented tea / 80G',p:'Green tea layered with fresh jasmine flowers overnight, seven nights in a row.'},
+  {id:'matcha',t:'Ceremonial Matcha',ro:'MATCHA',jp:'抹茶',y:'40G',k:'summer',m:'Summer / Matcha / 40G',p:'Stone-ground shade-grown tencha, whisked to a fine foam with no bitterness.'},
+  {id:'hojicha',t:'Roasted Hojicha',ro:'HOJICHA',jp:'ほうじ茶',y:'80G',k:'autumn',m:'Autumn / Roasted tea / 80G',p:'Leaves and stems roasted over charcoal until they smell of toffee and autumn smoke.'},
+  {id:'genmai',t:'Genmaicha',ro:'GENMAICHA',jp:'玄米茶',y:'80G',k:'autumn',m:'Autumn / Green tea / 80G',p:'Sencha with toasted brown rice, a few grains popped open like tiny clouds.'},
+  {id:'umehoji',t:'Plum Hojicha',ro:'UME HOJICHA',jp:'梅ほうじ茶',y:'80G',k:'autumn',m:'Autumn / Roasted tea / 80G',p:'Roasted hojicha with dried plum, warm and gently sour at the same time.'},
+  {id:'hojigenmai',t:'Hojicha Genmai',ro:'HOJI GENMAI',jp:'ほうじ玄米茶',y:'80G',k:'winter',m:'Winter / Roasted tea / 80G',p:"Hojicha and toasted rice together, the tea house's own blend for cold evenings."},
+  {id:'wakocha',t:'Japanese Black Tea',ro:'WAKOCHA',jp:'和紅茶',y:'80G',k:'winter',m:'Winter / Black tea / 80G',p:'A gentle black tea from mountain gardens, honeyed and never astringent.'},
+  {id:'toho',t:'Oriental Beauty',ro:'TOHO BIJIN',jp:'東方美人',y:'80G',k:'winter',m:'Winter / Oolong / 80G',p:'A rare honey-sweet oolong, its leaves bitten by tiny insects before they are picked.'},
+];
+const N = ITEMS.length, NV = N * 3, HALFV = NV / 2;
+
+/* ---------- helpers ---------- */
+const $ = (q, r = document) => r.querySelector(q);
+const $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const mod = (a, n) => ((a % n) + n) % n;
+const smooth = x => x * x * (3 - 2 * x);
+const rad = d => d * Math.PI / 180;
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
+const SHEET_EASE = 'cubic-bezier(.76,0,.18,1)';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function cropStyle(el, sheet, x, y, w, h) {
+  const [url, W, H] = SHEET[sheet];
+  el.style.backgroundImage = `url("${url}")`;
+  el.style.backgroundSize = `${W / w * 100}% ${H / h * 100}%`;
+  el.style.backgroundPosition = `${W === w ? 0 : x / (W - w) * 100}% ${H === h ? 0 : y / (H - h) * 100}%`;
+}
+
+/* ---------- dom ---------- */
+const shelf = $('.shelf'), stage = $('.stage');
+const play = $('.play'), cursor = $('.cursor');
+const tabs = $('.tabs'), ind = $('.ind'), tabBtns = $$('.tabs button');
+const capName = $('.cap-name'), capSub = $('.cap-sub'), capY = $('.cap-y');
+const detail = $('.detail');
+const blobs = $$('.detail circle'), BLOB_DELAY = [0, 120, 220, 300, 360, 420, 180];
+const artImg = $('.art-img');
+
+/* ---------- build the shelf: 36 cylinders of 24 facets ---------- */
+const FN = 24, FSTEP = 15, FHALF = 7.5;
+const THETA = Array.from({length: FN}, (_, i) => -90 + (i + .5) * FSTEP);
+const tapes = [];
+for (let v = 0; v < NV; v++) {
+  const it = ITEMS[v % N];
+  const shd = document.createElement('div');
+  shd.className = 'shd';
+  stage.appendChild(shd);
+  const el = document.createElement('div');
+  el.className = 'tape';
+  el.dataset.v = v;
+  const facets = [];
+  THETA.forEach(th => {
+    const f = document.createElement('div');
+    f.className = 'face fx';
+    f.style.setProperty('--th', th + 'deg');
+    const front = th < 90;
+    const phi = front ? th : th - 180;
+    const u0 = (Math.sin(rad(phi - FHALF)) + 1) / 2;
+    const u1 = (Math.sin(rad(phi + FHALF)) + 1) / 2;
+    const [sheet, x, y, w, h] = CROP[(front ? 'spine-' : 'cover-') + it.id];
+    cropStyle(f, sheet, x + w * u0, y, w * (u1 - u0), h);
+    el.appendChild(f);
+    facets.push({el: f, th, last: -1});
+  });
+  const sp = document.createElement('div'); sp.className = 'face sp'; el.appendChild(sp);
+  const cv = document.createElement('div'); cv.className = 'face cv'; el.appendChild(cv);
+  el.addEventListener('pointerenter', () => { hover = v; });
+  el.addEventListener('pointerleave', () => { if (hover === v) hover = -1; });
+  stage.appendChild(el);
+  tapes.push({el, shd, cv, facets, lift: 0, hidden: false});
+}
+
+/* ---------- geometry ---------- */
+let W = innerWidth, VH = innerHeight, H = 0, ws = 0, d = 0, gap = 0;
+const probe = document.createElement('div');
+probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:var(--H);visibility:hidden';
+document.body.appendChild(probe);
+function measure() {
+  W = innerWidth; VH = innerHeight;
+  H = probe.getBoundingClientRect().height;
+  ws = H * .38; d = H * .38; gap = H * .03;
+  stage.style.setProperty('--ws', ws + 'px');
+  stage.style.setProperty('--d', d + 'px');
+  stage.style.setProperty('--hh', H + 'px');
+  play.style.left = (W / 2 - .5 * d - 6) + 'px';
+  play.style.top = (VH / 2 + .36 * H) + 'px';
+  placeIndicator(false);
+}
+const B = r => Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : Math.sign(r) * .5;
+const F = r => r * (ws + gap) + (ws * .45 + 1.6 * gap) * B(r);
+
+/* ---------- state ---------- */
+let s = 6 + N, T = s, hover = -1, active = -1;
+let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my, seen = false;
+let tiltX = 0, tiltY = 0, onCover = false, isOpen = false, overBtn = false;
+let dragging = false, down = null, suppressClick = false;
+
+/* ---------- tabs ---------- */
+function placeIndicator(animate = true) {
+  const key = active >= 0 ? ITEMS[active].k : null;
+  const btn = tabBtns.find(b => b.dataset.dec === key);
+  tabBtns.forEach(b => b.classList.toggle('on', b === btn));
+  if (!btn) { ind.style.width = '0px'; return; }
+  if (!animate) ind.style.transition = 'none';
+  ind.style.width = btn.offsetWidth + 'px';
+  ind.style.transform = `translateX(${btn.offsetLeft}px)`;
+  if (!animate) { ind.offsetWidth; ind.style.transition = ''; }
+}
+tabBtns.forEach(b => b.addEventListener('click', () => {
+  if (isOpen) return;
+  const key = b.dataset.dec;
+  const idx = key === 'all' ? 0 : ITEMS.findIndex(it => it.k === key);
+  const cur = Math.round(T);
+  let diff = mod(idx - cur, N);
+  if (diff > N / 2) diff -= N;
+  T = cur + diff;
+}));
+
+/* ---------- caption ---------- */
+function swapLine(mask, text, dir) {
+  if (reduce || !mask.firstChild) {
+    mask.textContent = '';
+    const sp = document.createElement('span'); sp.textContent = text; mask.appendChild(sp);
+    return;
+  }
+  const sp = document.createElement('span');
+  sp.textContent = text;
+  mask.appendChild(sp);
+  [...mask.children].forEach(old => {
+    if (old === sp || old._leaving) return;
+    old._leaving = true;
+    const from = getComputedStyle(old).transform;
+    old.getAnimations().forEach(a => a.cancel());
+    old.animate([{transform: from === 'none' ? 'translateY(0)' : from}, {transform: `translateY(${-dir * 105}%)`}],
+      {duration: 650, easing: EASE, fill: 'both'}).onfinish = () => old.remove();
+  });
+  sp.animate([{transform: `translateY(${dir * 105}%)`}, {transform: 'translateY(0)'}], {duration: 650, easing: EASE, fill: 'both'});
+}
+function setActive(i, dir) {
+  const first = active < 0;
+  active = i;
+  const it = ITEMS[i];
+  swapLine(capName, it.t, dir);
+  swapLine(capSub, `${it.ro} / ${it.jp}`, dir);
+  swapLine(capY, it.y, dir);
+  placeIndicator(!first);
+}
+
+/* ---------- inputs ---------- */
+function step(n) { if (!isOpen) T = Math.round(T) + n; }
+$('.arrow.prev').addEventListener('click', () => step(-1));
+$('.arrow.next').addEventListener('click', () => step(1));
+play.addEventListener('click', () => openDetail());
+
+addEventListener('pointermove', e => {
+  mx = e.clientX; my = e.clientY;
+  if (e.pointerType === 'mouse' && !seen) { seen = true; cx = mx; cy = my; cursor.style.visibility = 'visible'; }
+  if (down && e.pointerId === down.id) {
+    const dx = e.clientX - down.x;
+    if (!dragging && Math.abs(dx) > 5) dragging = true;
+    if (dragging) T = down.T0 - dx / (ws + gap);
+  }
+});
+document.addEventListener('pointerover', e => {
+  const t = e.target.closest && e.target.closest('button, a');
+  overBtn = !!t && !t.closest('.shelf');
+});
+document.documentElement.addEventListener('pointerleave', () => { overBtn = false; });
+
+shelf.addEventListener('pointerdown', e => {
+  if (isOpen || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  down = {id: e.pointerId, x: e.clientX, T0: T};
+  dragging = false;
+});
+addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return;
+  if (dragging) {
+    T = Math.round(T);
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+  }
+  dragging = false; down = null;
+});
+addEventListener('pointercancel', () => { if (dragging) T = Math.round(T); dragging = false; down = null; });
+
+shelf.addEventListener('click', e => {
+  if (suppressClick || isOpen) return;
+  const tape = e.target.closest('.tape');
+  if (!tape) { if (onCover) openDetail(); return; }
+  const v = +tape.dataset.v;
+  const r = mod(v - s + HALFV, NV) - HALFV;
+  if (Math.abs(r) < .5) openDetail();
+  else T = Math.round(T + r);
+});
+
+let wheelTimer = 0;
+addEventListener('wheel', e => {
+  if (isOpen) return;
+  e.preventDefault();
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  const px = e.deltaMode === 1 ? delta * 16 : e.deltaMode === 2 ? delta * VH : delta;
+  T += px / (ws + gap) * .5;
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => { T = Math.round(T); }, 160);
+}, {passive: false});
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (isOpen) closeDetail(); return; }
+  if (isOpen) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'Enter' && (document.activeElement === document.body || !document.activeElement)) openDetail();
+});
+$('.back').addEventListener('click', e => e.preventDefault());
+$$('.foot a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+/* ---------- detail ---------- */
+const dLines = $$('.dm > *', detail);
+let sheetAnim = null, inkRaf = 0, closing = false;
+
+function frontRect() {
+  const v = mod(Math.round(s), NV);
+  const r = tapes[v].cv.getBoundingClientRect();
+  // the face is tilted 4.5deg: recover its own width/height from its bounding box
+  const a = rad(4.5), c = Math.cos(a), sn = Math.sin(a), den = c * c - sn * sn;
+  const w = Math.max(10, (r.width * c - r.height * sn) / den);
+  const h = Math.max(10, (r.height * c - r.width * sn) / den);
+  const mxr = r.left + r.width / 2, myr = r.top + r.height / 2;
+  return {cx: mxr, cy: myr, top: myr - h / 2, left: mxr - w / 2, right: W - (mxr + w / 2), bottom: VH - (myr + h / 2)};
+}
+const insetOf = f => `inset(${f.top}px ${f.right}px ${f.bottom}px ${f.left}px round 3px)`;
+
+function openDetail() {
+  if (isOpen) return;
+  T = Math.round(T);
+  const it = ITEMS[mod(Math.round(s), N)];
+  isOpen = true; closing = false;
+  $('.d-sub').textContent = `${it.ro} / ${it.jp}`;
+  $('.d-name').textContent = it.t;
+  $('.d-meta').textContent = it.m;
+  $('.d-desc').textContent = it.p;
+
+  const [sheet, x, y, w, h] = CROP['cover-' + it.id];
+  const [url, SW, SH] = SHEET[sheet];
+  artImg.setAttribute('href', url);
+  artImg.setAttribute('x', -x * 474 / w);
+  artImg.setAttribute('y', -y * 1247 / h);
+  artImg.setAttribute('width', SW * 474 / w);
+  artImg.setAttribute('height', SH * 1247 / h);
+  blobs.forEach(b => b.setAttribute('r', 0));
+
+  const f = frontRect();
+  detail.getAnimations({subtree: true}).forEach(a => a.cancel());
+  detail.scrollTop = 0;
+  detail.style.visibility = 'visible';
+  detail.style.transformOrigin = `${f.cx}px ${f.cy}px`;
+  sheetAnim = detail.animate([
+    {clipPath: insetOf(f), transform: 'rotate(-4.5deg)'},
+    {clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'rotate(0deg)'},
+  ], {duration: reduce ? 1 : 1050, easing: SHEET_EASE, fill: 'both'});
+
+  dLines.forEach((el, i) => el.animate(
+    [{transform: 'translateY(110%)'}, {transform: 'translateY(0)'}],
+    {duration: reduce ? 1 : 900, delay: reduce ? 0 : 620 + i * 75, easing: EASE, fill: 'both'}));
+
+  cancelAnimationFrame(inkRaf);
+  const start = performance.now() + (reduce ? -5000 : 520);
+  const ink = now => {
+    const t = now - start;
+    blobs.forEach((b, i) => {
+      const p = Math.min(1, Math.max(0, (t - BLOB_DELAY[i]) / 1250));
+      b.setAttribute('r', (998 * (1 - Math.pow(1 - p, 3))).toFixed(1));
+    });
+    if (t < 2400 && isOpen && !closing) inkRaf = requestAnimationFrame(ink);
+  };
+  inkRaf = requestAnimationFrame(ink);
+  $('.close', detail).focus({preventScroll: true});
+}
+
+function closeDetail() {
+  if (!isOpen || closing) return;
+  closing = true;
+  const f = frontRect();
+  detail.style.transformOrigin = `${f.cx}px ${f.cy}px`;
+  if (sheetAnim) sheetAnim.cancel();
+  sheetAnim = detail.animate([
+    {clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'rotate(0deg)'},
+    {clipPath: insetOf(f), transform: 'rotate(-4.5deg)'},
+  ], {duration: reduce ? 1 : 850, easing: SHEET_EASE, fill: 'both'});
+  sheetAnim.onfinish = () => {
+    detail.style.visibility = 'hidden';
+    detail.getAnimations({subtree: true}).forEach(a => a.cancel());
+    cancelAnimationFrame(inkRaf);
+    isOpen = false; closing = false; sheetAnim = null;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  };
+}
+$('.close', detail).addEventListener('click', closeDetail);
+
+/* ---------- frame loop ---------- */
+let last = performance.now(), cursorState = '';
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
+  last = now;
+
+  // spring
+  const k = dragging ? 18 : 5.2;
+  s += (T - s) * (reduce ? 1 : 1 - Math.exp(-k * dt));
+  if (Math.abs(T - s) < 1e-4) s = T;
+  if (Math.abs(s) > 4 * NV) {
+    const sh = Math.round(s / NV) * NV;
+    s -= sh; T -= sh;
+    if (down) down.T0 -= sh;
+  }
+
+  // caption
+  const a = mod(Math.round(s), N);
+  if (a !== active) setActive(a, Math.sign(T - s) || 1);
+
+  // cursor + tilt
+  const scy = VH / 2;
+  const settled = Math.abs(T - s) < .3;
+  onCover = !isOpen && settled && Math.abs(mx - W / 2) < .55 * d && Math.abs(my - scy) < .55 * H;
+  let tyT, txT;
+  if (onCover) { tyT = (mx - W / 2) / (.55 * d) * 9; txT = -(my - scy) / (H / 2) * 6; }
+  else { tyT = (mx - W / 2) / W * 5; txT = 0; }
+  const te = 1 - Math.exp(-7 * dt);
+  tiltY += (tyT - tiltY) * te;
+  tiltX += (txT - tiltX) * te;
+
+  const ce = 1 - Math.exp(-16 * dt);
+  cx += (mx - cx) * ce; cy += (my - cy) * ce;
+  cursor.style.transform = `translate3d(${cx}px,${cy}px,0)`;
+
+  let hoverR = Infinity;
+  if (hover >= 0) hoverR = Math.abs(mod(hover - s + HALFV, NV) - HALFV);
+  let st = '';
+  if (isOpen) st = overBtn ? 'btn' : '';
+  else if (onCover) st = 'open';
+  else if (hover >= 0 && hoverR > .5) st = 'spine';
+  else if (overBtn) st = 'btn';
+  if (st !== cursorState) {
+    if (cursorState) cursor.classList.remove(cursorState);
+    if (st) cursor.classList.add(st);
+    cursorState = st;
+  }
+
+  // play ring
+  const ps = isOpen ? 0 : smooth(Math.max(0, 1 - Math.abs(T - s) * 3));
+  play.style.transform = `scale(${ps.toFixed(4)})`;
+  play.style.visibility = ps < .001 ? 'hidden' : 'visible';
+
+  // tins
+  const cull = W / 2 + 1.5 * d;
+  const le = reduce ? 1 : 1 - Math.exp(-12 * dt);
+  for (let v = 0; v < NV; v++) {
+    const tp = tapes[v];
+    const r = mod(v - s + HALFV, NV) - HALFV;
+    const x = F(r);
+    if (Math.abs(x) > cull) {
+      if (!tp.hidden) { tp.hidden = true; tp.el.style.visibility = 'hidden'; tp.shd.style.visibility = 'hidden'; }
+      continue;
+    }
+    if (tp.hidden) { tp.hidden = false; tp.el.style.visibility = ''; tp.shd.style.visibility = ''; }
+    const o = smooth(Math.max(0, 1 - Math.abs(r)));
+    const liftT = (hover === v && Math.abs(r) > .5 && !isOpen) ? 1 : 0;
+    tp.lift += (liftT - tp.lift) * le;
+    if (Math.abs(liftT - tp.lift) < 1e-4) tp.lift = liftT;
+    const rotY = -180 * o + tiltY * o;
+    const rotX = tiltX * o, rotZ = -4.5 * o;
+    const z = o * .2 * H;
+    const y = -o * .025 * H - tp.lift * .045 * H;
+    tp.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateZ(${rotZ.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg) rotateY(${rotY.toFixed(3)}deg)`;
+    tp.el.style.zIndex = Math.round(100 - Math.abs(r) * 4);
+    const sc = 1 + .22 * o + .12 * tp.lift;
+    tp.shd.style.transform = `translate3d(${x.toFixed(2)}px,${(H / 2).toFixed(2)}px,${(z - ws * .55).toFixed(2)}px) scale(${sc.toFixed(3)})`;
+    for (const f of tp.facets) {
+      const ang = rad(f.th + rotY);
+      if (Math.cos(ang) < -.2) continue; // facing away: hidden by backface-visibility
+      const sh = Math.round((.4 - .44 * Math.max(0, Math.cos(ang + .4))) * 1000) / 1000;
+      if (sh !== f.last) { f.last = sh; f.el.style.setProperty('--shade', sh); }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+measure();
+addEventListener('resize', measure);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeIndicator(false));
+requestAnimationFrame(t => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
