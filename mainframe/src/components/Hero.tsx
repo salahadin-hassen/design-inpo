@@ -1,5 +1,5 @@
 import { useEffect, useState, type FocusEvent, type MouseEvent } from 'react'
-import { aria, mouthFor } from '../character/bus'
+import { aria } from '../character/bus'
 import { useTypewriter } from '../hooks/useTypewriter'
 
 const MESSAGE = 'Glad you stopped in. Good taste tends to find us. Now, what are we building?'
@@ -28,11 +28,6 @@ export default function Hero() {
     const t = setTimeout(() => setShowActions(true), 400)
     return () => clearTimeout(t)
   }, [])
-
-  // A.R.I.A mouths each letter as it types out
-  useEffect(() => {
-    aria.talk = done ? 0 : mouthFor(displayed[displayed.length - 1] ?? '')
-  }, [displayed, done])
 
   const lookAt = (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect()

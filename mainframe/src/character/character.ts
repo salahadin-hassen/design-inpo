@@ -92,7 +92,6 @@ export interface CharacterRig {
 export interface RigInput {
   /** world point to look at */
   target: THREE.Vector3
-  talk: number
   joy: number
   /** seconds since the last nod was requested */
   nodAge: number
@@ -348,55 +347,6 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   })
   const lipMat = felt({ color: '#3a1912', color2: '#4a2219', sss: '#6a1a12', fuzz: 0.006, fiberScale: 90, bump: 0.5, rim: 0.4, shells: 5 })
   mouth.add(mesh(mergeAll([lipLine, ...ends]), lipMat))
-  // The opening is drawn on the face: a dark strip between the smile line and a
-  // lower lip that drops (most in the middle) as he talks, with teeth along the top.
-  const COLS = 18
-  const smilePitch = (yaw: number) => -37 + 11 * (yaw / 21) ** 2
-  const stripGeo = () => {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((COLS + 1) * 2 * 3), 3))
-    const idx: number[] = []
-    for (let c = 0; c < COLS; c++) idx.push(c * 2, c * 2 + 1, c * 2 + 2, c * 2 + 1, c * 2 + 3, c * 2 + 2)
-    g.setIndex(idx)
-    return g
-  }
-  const flatMat = (color: string, order: number) => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 - order, polygonOffsetUnits: -2 - order })
-    disposables.push(m)
-    return m
-  }
-  const opening = new THREE.Mesh(stripGeo(), flatMat('#2a0b0b', 0))
-  const teethStrip = new THREE.Mesh(stripGeo(), flatMat('#ece4d8', 1))
-  for (const m of [opening, teethStrip]) {
-    m.frustumCulled = false
-    m.renderOrder = 2
-    disposables.push(m.geometry)
-    mouth.add(m)
-  }
-  const fillStrip = (mesh: THREE.Mesh, top: (yaw: number) => number, bottom: (yaw: number) => number) => {
-    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute
-    for (let c = 0; c <= COLS; c++) {
-      const yaw = -19 + (38 * c) / COLS
-      const a = surf(yaw, top(yaw), 0.009).point.sub(mouthAt.point)
-      const b = surf(yaw, bottom(yaw), 0.009).point.sub(mouthAt.point)
-      pos.setXYZ(c * 2, a.x, a.y, a.z)
-      pos.setXYZ(c * 2 + 1, b.x, b.y, b.z)
-    }
-    pos.needsUpdate = true
-    mesh.geometry.computeVertexNormals()
-  }
-  let shownOpen = -1
-  const setOpen = (open: number) => {
-    if (Math.abs(open - shownOpen) < 0.01) return
-    shownOpen = open
-    const visible = open > 0.03
-    opening.visible = teethStrip.visible = visible
-    if (!visible) return
-    const drop = (yaw: number) => open * 12 * (1 - (yaw / 19) ** 2)
-    fillStrip(opening, (y) => smilePitch(y) + 0.3, (y) => smilePitch(y) - drop(y))
-    fillStrip(teethStrip, (y) => smilePitch(y) + 0.3, (y) => smilePitch(y) - Math.min(drop(y), 1.8) * 0.8)
-  }
-  setOpen(0)
 
   // ---------- glasses ----------
   const frameMat = new THREE.MeshStandardMaterial({ color: '#121212', metalness: 0.75, roughness: 0.26, envMapIntensity: 1.2 })
@@ -620,7 +570,6 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     blink: 0,
     nextBlink: 1.5,
     blinkT: -1,
-    open: 0,
     joy: 0,
     lastTargetYaw: 0,
   }
@@ -663,11 +612,9 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     }
 
     s.joy += (input.joy - s.joy) * ease(6, dt)
-    s.open += (input.talk - s.open) * ease(26, dt)
 
     const breathe = input.calm ? 0 : Math.sin(t * 1.25)
     const nod = input.nodAge < 0.8 ? Math.sin((input.nodAge / 0.8) * Math.PI * 2) * 0.16 * (1 - input.nodAge / 0.8) : 0
-    const talkBob = s.open * 0.03 * Math.sin(t * 17)
 
     body.rotation.y = s.headYaw * 0.14
     body.position.y = breathe * 0.008
@@ -675,7 +622,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     neck.rotation.y = s.headYaw * 0.3
     neck.rotation.x = -s.headPitch * 0.25
     head.rotation.y = s.headYaw * 0.56
-    head.rotation.x = -s.headPitch * 0.75 + nod + talkBob + (input.calm ? 0 : Math.sin(t * 0.9) * 0.012)
+    head.rotation.x = -s.headPitch * 0.75 + nod + (input.calm ? 0 : Math.sin(t * 0.9) * 0.012)
     head.rotation.z = -s.headYaw * 0.1 + (input.calm ? 0 : Math.sin(t * 0.63) * 0.02) + s.joy * 0.05
 
     const wink = input.winkAge < 0.5 ? Math.sin((input.winkAge / 0.5) * Math.PI) : 0
@@ -685,11 +632,10 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
       const rest = Math.min(deg(-44 + 10 * s.joy) - s.eyePitch * 0.3, deg(-22))
       e.lid.rotation.x = THREE.MathUtils.lerp(rest, deg(72), Math.max(s.blink, i === 1 ? wink : wink * 0.18))
     }
-    for (const b of brows) b.position.y = 0.022 * s.joy + 0.008 * s.open + (s.eyePitch > 0 ? s.eyePitch * 0.04 : 0)
+    for (const b of brows) b.position.y = 0.022 * s.joy + (s.eyePitch > 0 ? s.eyePitch * 0.04 : 0)
 
-    mouth.scale.set(1 + 0.14 * s.joy - 0.12 * s.open, 1 + 0.1 * s.joy, 1)
+    mouth.scale.set(1 + 0.14 * s.joy, 1 + 0.1 * s.joy, 1)
     mouth.position.copy(mouthAt.point).y += 0.008 * s.joy
-    setOpen(s.open)
   }
 
   return {

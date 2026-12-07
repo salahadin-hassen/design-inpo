@@ -9,8 +9,8 @@ import { pixelAngle } from '../character/strays'
 
 /**
  * Real-time felt puppet that replaces the scrub video. It looks at the
- * cursor (or finger), glances at hovered buttons, talks while the intro types
- * out, blinks, breathes, and nods when you copy the email.
+ * cursor (or finger), glances at hovered buttons,
+ * blinks, breathes, and nods when you copy the email.
  */
 export default function FeltCharacter() {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -201,10 +201,8 @@ export default function FeltCharacter() {
       raycaster.setFromCamera(look, camera)
       if (raycaster.ray.intersectPlane(plane, hit)) target.lerp(hit, 1 - Math.exp(-12 * dt))
 
-      aria.talk *= Math.exp(-dt * 9)
       rig.update(dt, t, {
         target,
-        talk: aria.talk,
         joy: Math.max(aria.joy, now - aria.winkAt < 1400 ? 1 : 0),
         nodAge: (now - aria.nodAt) / 1000,
         winkAge: (now - aria.winkAt) / 1000,
