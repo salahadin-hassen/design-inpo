@@ -235,7 +235,8 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   disposables.push(lidGeo)
 
   // ---------- brows ----------
-  const hair = felt({ ...COLORS.hair, fuzz: 0.028, fiberScale: 95, curly: 1, bump: 1.3, rim: 1.25, shells: 8, castShadow: true })
+  // matted wool: broad curly swirls with a soft sheen, not a bristle brush
+  const hair = felt({ ...COLORS.hair, color: '#140f0c', color2: '#33251c', fuzz: 0.02, fiberScale: 72, curly: 1, bump: 1.5, grain: 0.9, faceFuzz: 0.3, sheen: 0.5, rim: 1.2, shells: 8, castShadow: true, edge: true })
   const browMat = felt({ ...COLORS.hair, color: '#1c1410', color2: '#33241b', fuzz: 0.01, fiberScale: 110, curly: 0.4, bump: 0.8, grain: 0.7, faceFuzz: 0.4, rim: 1, shells: 6, castShadow: true })
   const brows = [-1, 1].map((side) => {
     const items = []
@@ -255,7 +256,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   })
 
   // ---------- hair: felted scalp + coily curls ----------
-  face.add(mesh(headPatch(inHair, 0.012), hair))
+  face.add(mesh(headPatch(inHair, 0.012, 96, 3), hair))
   const r = rng(42)
   const curls = []
   const N = 1400
@@ -283,7 +284,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   }
   const curlGeo = blobs(curls, 6)
   face.add(mesh(curlGeo, hair))
-  face.add(fuzz(curlGeo, { count: 2600, length: [0.02, 0.07], width: 0.0022, color: '#3b2b22', alpha: 0.9, seed: 11, curl: 0.9, splay: 0.9 }))
+  face.add(fuzz(curlGeo, { count: 2400, length: [0.025, 0.08], width: 0.0013, color: '#4e3829', alpha: 0.7, seed: 11, curl: 1.5, splay: 1.0 }))
 
   // ---------- moustache + beard ----------
   // One felted patch on the face surface instead of rows of beads: a short beard
@@ -310,15 +311,15 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     // moustache
     if (a < 15.5 + w * 0.6) {
       const c = -30.2 + 5.5 * (yaw / 16) ** 2
-      if (Math.abs(pitch - c) < 1.9 - 0.7 * (a / 16) + w * 0.08) return true
+      if (Math.abs(pitch - c) < 2.3 - 0.8 * (a / 16) + w * 0.08) return true
     }
     return false
   }
-  const beardMat = felt({ ...COLORS.hair, color: '#17110e', color2: '#2a1d16', fuzz: 0.014, fiberScale: 120, curly: 0.7, bump: 0.9, grain: 0.8, faceFuzz: 0.75, rim: 1, shells: 7, castShadow: true })
+  const beardMat = felt({ ...COLORS.hair, color: '#140e0b', color2: '#2e2119', fuzz: 0.016, fiberScale: 105, curly: 0.9, bump: 1.1, grain: 0.9, faceFuzz: 0.8, sheen: 0.45, rim: 1, shells: 7, castShadow: true, edge: true })
   // lifted clear of the skin's own fuzz (0.012) so the beard sits on top of it
-  const beardGeo = headPatch(inBeard, 0.026, 200)
+  const beardGeo = headPatch(inBeard, 0.026, 200, 1.0)
   face.add(mesh(beardGeo, beardMat))
-  face.add(fuzz(beardGeo, { count: 900, length: [0.008, 0.026], width: 0.0015, color: '#2e211b', alpha: 0.8, seed: 12, curl: 0.9 }))
+  face.add(fuzz(beardGeo, { count: 1500, length: [0.008, 0.028], width: 0.0012, color: '#3d2c22', alpha: 0.75, seed: 12, curl: 1.3 }))
   // a light down of loose fibres over the skin, densest where it turns away (cheeks, jaw, ears)
   face.add(
     fuzz(headGeo, {

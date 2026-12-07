@@ -81,11 +81,44 @@ export function headGeometry(): THREE.BufferGeometry {
  * A copy of the head surface, lifted slightly, keeping only the triangles
  * whose direction passes `keep`. Used for the felted scalp under the curls.
  */
-export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, lift: number, detail = 64): THREE.BufferGeometry {
+export function headPatch(
+  keep: (yawDeg: number, pitchDeg: number) => boolean,
+  lift: number,
+  detail = 64,
+  /** width in degrees of a soft border: triangles reach this far past the edge and carry aEdge */
+  soft = 0,
+): THREE.BufferGeometry {
   const src = new THREE.SphereGeometry(1, detail, Math.round(detail * 0.75)).toNonIndexed()
   const pos = src.attributes.position as THREE.BufferAttribute
   const out: number[] = []
   const normals: number[] = []
+  const edges: number[] = []
+  // how much of a small disc around the point is inside: 1 deep in, 0.5 on the line, 0 outside
+  const RING = 10
+  const coverage = (yaw: number, pitch: number) => {
+    if (soft <= 0) return 1
+    let n = keep(yaw, pitch) ? 2 : 0
+    let total = 2
+    const cosP = Math.max(Math.cos(THREE.MathUtils.degToRad(pitch)), 0.2)
+    for (const rr of [soft * 0.5, soft]) {
+      for (let k = 0; k < RING; k++) {
+        const a = (k / RING) * Math.PI * 2 + rr
+        if (keep(yaw + (Math.cos(a) * rr) / cosP, pitch + Math.sin(a) * rr)) n++
+        total++
+      }
+    }
+    return n / total
+  }
+  const nearPatch = (yaw: number, pitch: number) => {
+    if (keep(yaw, pitch)) return true
+    if (soft <= 0) return false
+    const cosP = Math.max(Math.cos(THREE.MathUtils.degToRad(pitch)), 0.2)
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2
+      if (keep(yaw + (Math.cos(a) * soft) / cosP, pitch + Math.sin(a) * soft)) return true
+    }
+    return false
+  }
   const a = new THREE.Vector3()
   const c = new THREE.Vector3()
   for (let i = 0; i < pos.count; i += 3) {
@@ -94,10 +127,13 @@ export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, l
     c.normalize()
     const yaw = THREE.MathUtils.radToDeg(Math.atan2(c.x, c.z))
     const pitch = THREE.MathUtils.radToDeg(Math.asin(c.y))
-    if (!keep(yaw, pitch)) continue
+    if (!nearPatch(yaw, pitch)) continue
     for (let k = 0; k < 3; k++) {
       a.fromBufferAttribute(pos, i + k).normalize()
-      const s = surf(THREE.MathUtils.radToDeg(Math.atan2(a.x, a.z)), THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(a.y, -1, 1))))
+      const vy = THREE.MathUtils.radToDeg(Math.atan2(a.x, a.z))
+      const vp = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(a.y, -1, 1)))
+      edges.push(coverage(vy, vp))
+      const s = surf(vy, vp)
       deformHead(a, a).multiplyScalar(1 + lift)
       out.push(a.x, a.y, a.z)
       normals.push(s.normal.x, s.normal.y, s.normal.z)
@@ -106,6 +142,7 @@ export function headPatch(keep: (yawDeg: number, pitchDeg: number) => boolean, l
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edges, 1))
   return g
 }
 

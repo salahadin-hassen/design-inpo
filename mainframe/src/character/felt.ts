@@ -66,6 +66,8 @@ export interface FeltOptions {
   translucency?: number
   /** this part casts a shadow from the key light */
   castShadow?: boolean
+  /** the geometry carries aEdge (1 inside, 0 at the border): fibres thin out toward it */
+  edge?: boolean
   /** darken toward the top of the mesh (object y range), e.g. a neck under the chin */
   yShade?: [from: number, to: number, strength: number]
   shells?: number
@@ -147,7 +149,9 @@ const vertexShader = /* glsl */ `
   uniform float uShells;
   uniform float uFuzz;
   attribute float aAO;
+  attribute float aEdge;
   varying float vAO;
+  varying float vEdge;
   uniform mat4 uShadowMatrix;
   uniform highp sampler2DShadow uShadowMap;
   uniform float uShadowOn;
@@ -171,6 +175,7 @@ const vertexShader = /* glsl */ `
     vObj = position;
     vLayer = layer;
     vAO = aAO;
+    vEdge = aEdge;
     vec4 world = modelMatrix * vec4(pos, 1.0);
     vWorldPos = world.xyz;
     vWorldNormal = normalize(mat3(modelMatrix) * n);
@@ -222,6 +227,7 @@ const fragmentShader = /* glsl */ `
   varying vec3 vWorldNormal;
   varying float vLayer;
   varying float vAO;
+  varying float vEdge;
   uniform float uSheen;
 
   // Fibre field baked into a tiling 3D texture (see fibreTexture):
@@ -251,6 +257,16 @@ const fragmentShader = /* glsl */ `
     vec3 q = vObj * uFiberScale;
     float f = fibresAt(q);
 
+    // patches (hair cap, beard) end in a ragged felted border, not a cut line:
+    // the solid layer stops where the fibres get sparse, the shells reach a little past it
+    float cut = 0.0;
+    #ifdef EDGE
+      cut = vEdge - (0.1 + 0.5 * (1.0 - f));
+      #ifndef SHELLS
+        if (cut < 0.0) discard;
+      #endif
+    #endif
+
     // shells: keep only dense fibres, thinning toward the tips
     float alpha = 1.0;
     #ifdef SHELLS
@@ -262,6 +278,9 @@ const fragmentShader = /* glsl */ `
       alpha *= mix(1.0, uFaceFuzz, smoothstep(0.15, 0.95, facing));
       // soft fibre edges, blended (alpha-to-coverage dithered into a visible grain)
       alpha *= 0.85;
+      #ifdef EDGE
+        alpha *= smoothstep(-0.16, 0.06, cut + 0.04);
+      #endif
       if (alpha < 0.03) discard;
     }
     #endif
@@ -362,8 +381,9 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
   }
   // two programs over the same uniforms: the solid layer has no discard, so the GPU
   // can reject hidden pixels early; the shells (with discard) are drawn after it
-  const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: { SHELLS: '' }, transparent: true, depthWrite: true })
-  const base = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms })
+  const edge: Record<string, string> = o.edge ? { EDGE: '' } : {}
+  const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: { SHELLS: '', ...edge }, transparent: true, depthWrite: true })
+  const base = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines: edge })
   m.userData.base = base
   void hardAlpha // fibres are solid-or-nothing now, so no alpha-to-coverage either way
   m.userData.shells = shells
@@ -373,8 +393,10 @@ export function feltMaterial(o: FeltOptions, hardAlpha: boolean): THREE.ShaderMa
 
 /** Wraps a geometry so it draws once per shell. */
 export function feltMesh(geometry: THREE.BufferGeometry, material: THREE.ShaderMaterial): THREE.Mesh {
-  if (!geometry.attributes.aAO) {
-    geometry.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1), 1))
+  for (const name of ['aAO', 'aEdge']) {
+    if (!geometry.attributes[name]) {
+      geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1), 1))
+    }
   }
   const base = new THREE.Mesh(geometry, material.userData.base as THREE.ShaderMaterial)
   base.castShadow = Boolean(material.userData.castShadow)
