@@ -44,6 +44,10 @@ npx serve <folder>        # or: python3 -m http.server -d <folder>
 
 `junglemind/` is ignored here because it has its own repository: [salahadin-hassen/Jungle-mind](https://github.com/salahadin-hassen/Jungle-mind).
 
+## Deploy
+
+Every project is deployed together to **https://lab.sahelyon.com**, each in its own folder (for example `lab.sahelyon.com/aurai/`). `deploy/build.sh` builds the whole site into `site/`, and `.github/workflows/pages.yml` publishes it to GitHub Pages on every push to `main`. To split a project out later, remove it from `deploy/build.sh` and from the landing page `deploy/index.html`.
+
 ## Splash Squad (repository root)
 
 The game lives at the root of the repository, in `src/`, `e2e/`, `public/` and the root `package.json`.

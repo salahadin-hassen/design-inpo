@@ -28,4 +28,5 @@ done
 
 cp deploy/index.html "$OUT/index.html"
 touch "$OUT/.nojekyll"
+echo "lab.sahelyon.com" > "$OUT/CNAME"   # GitHub Pages custom domain
 echo "Site built in $OUT"
