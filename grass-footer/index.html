@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grass footer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#0d1f14;--ink:#fff;--muted:rgba(255,255,255,.62);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:#eef5ef;color:#14301f;-webkit-font-smoothing:antialiased;overflow-x:clip}
+
+/* demo page content above the footer */
+.page{min-height:62vh;display:grid;place-content:center;text-align:center;padding:72px 24px 200px;
+  background:linear-gradient(#f6faf5,#e3efe4)}
+.page h1{margin:0 0 10px;font-size:clamp(28px,4vw,44px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.page p{margin:0;color:#4b6455;font-size:17px}
+
+/* footer */
+.ft{position:relative;background:var(--forest);color:var(--ink);text-align:center;
+  padding:clamp(56px,7vw,88px) 24px 32px}
+.grass{position:absolute;left:0;right:0;bottom:calc(100% - 30px);width:100%;height:200px;display:block;touch-action:pan-y}
+.inner{position:relative;max-width:960px;margin:0 auto}
+.mark{display:inline-block;font-size:30px;font-weight:600;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.tag{margin:10px auto 0;max-width:420px;color:var(--muted);font-size:16px;line-height:1.55}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 30px;margin:36px 0 0;padding:0;list-style:none}
+.links a{display:inline-block;padding:10px 2px;color:rgba(255,255,255,.88);text-decoration:none;font-size:15.5px;font-weight:500;
+  background:linear-gradient(currentColor,currentColor) left bottom 6px/0 1px no-repeat;transition:background-size .3s ease,color .2s}
+.links a:hover,.links a:focus-visible{color:#fff;background-size:100% 1px;outline:none}
+.social{display:flex;justify-content:center;gap:10px;margin:22px 0 0;padding:0;list-style:none}
+.social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;
+  border:1px solid var(--line);transition:background .2s,border-color .2s,transform .2s}
+.social a:hover,.social a:focus-visible{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.35);transform:translateY(-2px);outline:none}
+.social svg{width:19px;height:19px}
+.copy{margin:40px 0 0;padding-top:24px;border-top:1px solid var(--line);color:rgba(255,255,255,.5);font-size:13.5px}
+@media (max-width:600px){.grass{height:150px}.links{gap:0 22px}}
+@media (prefers-reduced-motion:reduce){.social a,.links a{transition:none}}
+</style>
+</head>
+<body>
+
+<main class="page">
+  <h1>The rest of your page</h1>
+  <p>Scroll down, then run your pointer (or a finger) through the grass.</p>
+</main>
+
+<footer class="ft">
+  <canvas class="grass" id="grass" aria-hidden="true"></canvas>
+  <div class="inner">
+    <a class="mark" href="#">offline</a>
+    <p class="tag">Everything you need to know before you finally log off.</p>
+    <ul class="links">
+      <li><a href="#">Manifesto</a></li>
+      <li><a href="#">How it works</a></li>
+      <li><a href="#">Pricing</a></li>
+      <li><a href="#">FAQ</a></li>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Careers</a></li>
+      <li><a href="#">Privacy Policy</a></li>
+    </ul>
+    <ul class="social">
+      <li><a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></a></li>
+      <li><a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3.6v11H4zM5.8 3.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM9.8 9h3.4v1.6c.5-.9 1.7-1.9 3.5-1.9 3.7 0 4.3 2.4 4.3 5.5V20h-3.6v-5.1c0-1.3 0-2.9-1.8-2.9s-2.1 1.4-2.1 2.8V20H9.8z"/></svg></a></li>
+      <li><a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.3v5.4l4.6-2.7z" fill="currentColor" stroke="none"/></svg></a></li>
+      <li><a href="#" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></li>
+    </ul>
+    <p class="copy">© 2026 OFFLINE, Inc. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const cv = document.getElementById('grass'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Palette by depth: back rows darker and cooler, front rows brighter (emerald → sage → lime)
+  const LAYERS = [
+    { share: .36, hMin: .22, hMax: .70, colors: ['#1c5e3a', '#24704a', '#3b6e52', '#4d7f5f'] },            // back: deep emerald / dark sage
+    { share: .36, hMin: .26, hMax: .86, colors: ['#22874d', '#2f9a5c', '#6c9877', '#83a987', '#5e9a3c'] }, // middle: emerald, sage
+    { share: .28, hMin: .30, hMax: 1.0, colors: ['#2fa865', '#45b874', '#93b48d', '#86bf45', '#a2cc5c', '#74b032'] } // front: emerald, sage, lime
+  ];
+  const R = 95;                 // pointer influence radius (px)
+  let W = 0, H = 0, dpr = 1, blades = [], buckets = [], ptr = null, running = false, last = 0, visible = true;
+
+  function build() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const total = Math.max(1500, Math.round(W * 1.25));    // ≥1,500 blades, denser on wide screens
+    blades = []; buckets = [];
+    LAYERS.forEach((L, li) => {
+      const n = Math.round(total * L.share);
+      const cols = L.colors.map(() => []);
+      for (let i = 0; i < n; i++) {
+        const b = {
+          x: Math.random() * (W + 40) - 20,
+          base: H - 4 - (li * 7) - Math.random() * 8,           // front rows root a little lower
+          h: (H - 34) * (L.hMin + Math.random() ** 1.7 * (L.hMax - L.hMin))   // mostly mid-height, a few tall wisps
+             * (W < 600 ? .85 : 1),
+          w: 1.6 + li * .9 + Math.random() * 1.6,               // base width; tapers to a point
+          lean: (Math.random() - .5) * .28,                     // each blade's natural angle
+          k: 38 + Math.random() * 34,                           // spring stiffness
+          c: 5 + Math.random() * 3,                             // damping
+          spd: .8 + Math.random() * .5,                         // wind speed jitter
+          ph: Math.random() * Math.PI * 2,
+          a: 0, v: 0
+        };
+        cols[Math.floor(Math.random() * cols.length)].push(b);
+        blades.push(b);
+      }
+      L.colors.forEach((col, ci) => buckets.push({ col, li, list: cols[ci] }));
+    });
+  }
+
+  function wind(b, t) {
+    // two travelling sine waves + a slow gust envelope rolling across the field
+    const gust = .55 + .45 * Math.sin(t * .35 - b.x * .0021);
+    return b.lean + gust * (.16 * Math.sin(b.x * .011 - t * 1.25 * b.spd + b.ph * .15)
+                          + .07 * Math.sin(b.x * .037 - t * 2.3 * b.spd + b.ph)) + .05;
+  }
+
+  function step(dt, t) {
+    for (const b of blades) {
+      let target = reduce ? b.lean : wind(b, t);
+      if (ptr) {
+        // distance from pointer to the blade's mid-point; push the blade away from the pointer
+        const mx = b.x + Math.sin(b.a) * b.h * .5, my = b.base - b.h * .5;
+        const dx = mx - ptr.x, dy = (my - ptr.y) * .7, d = Math.hypot(dx, dy);
+        if (d < R && ptr.y > b.base - b.h - 20) {
+          const f = (1 - d / R) ** 2;
+          target += f * (Math.sign(dx || 1) * .95 + ptr.vx * .3) * (1.25 - b.k / 140);   // stiff blades resist more
+        }
+      }
+      const acc = b.k * (target - b.a) - b.c * b.v;            // damped spring toward the target angle
+      b.v += acc * dt; b.a += b.v * dt;
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // dense undergrowth behind the blades so no daylight shows between the roots
+    const turf = ctx.createLinearGradient(0, H - 70, 0, H);
+    turf.addColorStop(0, 'rgba(22,64,42,0)'); turf.addColorStop(.45, 'rgba(22,64,42,.85)'); turf.addColorStop(1, '#0d1f14');
+    ctx.fillStyle = turf; ctx.fillRect(0, H - 70, W, 70);
+    for (const { col, li, list } of buckets) {
+      // each blade darkens toward its root (shade) and catches a little light at the tip
+      const g = ctx.createLinearGradient(0, H, 0, H * .05);
+      g.addColorStop(0, '#0d1f14'); g.addColorStop(.16 + li * .03, shade(col, -.45)); g.addColorStop(.6, col); g.addColorStop(1, shade(col, .18));
+      ctx.fillStyle = g; ctx.beginPath();
+      for (const b of list) {
+        const s = Math.sin(b.a), c = Math.cos(b.a), h = b.h, hw = b.w / 2;
+        const tx = b.x + s * h, ty = b.base - c * h * (1 - .08 * s * s);   // tip, a little lower when bent
+        const cx = b.x + s * h * .28, cy = b.base - c * h * .58;           // control: the root stays upright, the tip curves over
+        ctx.moveTo(b.x - hw, b.base);
+        ctx.quadraticCurveTo(cx - hw * .55, cy, tx, ty);
+        ctx.quadraticCurveTo(cx + hw * .55, cy, b.x + hw, b.base);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    // roots sink into the footer: fade the bottom of the field into the forest green
+    const fade = ctx.createLinearGradient(0, H - 40, 0, H);
+    fade.addColorStop(0, 'rgba(13,31,20,0)'); fade.addColorStop(.75, 'rgba(13,31,20,.92)'); fade.addColorStop(1, '#0d1f14');
+    ctx.fillStyle = fade; ctx.fillRect(0, H - 40, W, 40);
+  }
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+    return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(.033, (now - (last || now)) / 1000); last = now;
+    if (ptr) { ptr.vx *= .9; if (now - ptr.t > 120) ptr.vx *= .8; }
+    step(dt, now / 1000);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  function start() { if (!running && visible && !reduce) { running = true; last = 0; requestAnimationFrame(loop); } }
+  function stop() { running = false; }
+
+  // pointer & touch (touch-action: pan-y keeps vertical scrolling working)
+  const ft = cv.parentElement;
+  function move(e) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+    const vx = ptr ? clamp((x - ptr.x) / Math.max(8, now - ptr.t) * 4, -1.2, 1.2) : 0;
+    ptr = { x, y, vx: ptr ? ptr.vx * .5 + vx * .5 : 0, t: now };
+    if (reduce) { step(1 / 60, 0); for (let i = 0; i < 30; i++) step(1 / 60, 0); draw(); }
+  }
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  cv.addEventListener('pointermove', move);
+  ft.addEventListener('pointermove', move);
+  cv.addEventListener('pointerdown', move);
+  const leave = () => { ptr = null; if (reduce) { for (let i = 0; i < 30; i++) step(1 / 60, 0); draw(); } };
+  cv.addEventListener('pointerleave', e => { if (!ft.contains(e.relatedTarget)) leave(); });
+  ft.addEventListener('pointerleave', e => { if (e.relatedTarget !== cv) leave(); });
+  cv.addEventListener('pointercancel', leave);
+
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); });
+  io.observe(cv);
+  let lastW = 0;
+  const ro = new ResizeObserver(() => {
+    const w = cv.getBoundingClientRect().width;
+    if (Math.abs(w - lastW) < 1 && blades.length) return;   // ignore height-only jitter (mobile URL bar)
+    lastW = w; build();
+    if (reduce) { for (let i = 0; i < 60; i++) step(1 / 60, 0); }
+    draw();
+  });
+  ro.observe(cv);
+}
+</script>
+</body>
+</html>

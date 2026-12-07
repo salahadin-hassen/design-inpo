@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>offline — footer</title>
+<link rel="preload" href="assets/poster.jpg" as="image">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+/*
+  VOICE   quiet, nostalgic, a little cinematic: the last screen before you log off
+  IDEA    the wordmark's "o" is the power button of the computer on the hill
+  PICTURE one locked-off clip (day → night, CRT on → off); code only adds glass shimmer, glints, the flying dot
+  COLOUR  the clip's own sky; white text on a soft top wash
+  TYPE    Instrument Serif for wordmark/headings, Inter for body/links
+  LAYOUT  full-bleed 100svh scene, grid top-left (1u = 1/1902 vw); phone: text over a clip-sampled sky, clip below
+*/
+@font-face{font-family:"Instrument Serif";src:url(assets/instrument-serif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(assets/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--u:calc(100vw / 1902);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0d1a33}
+body{font-family:Inter,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:clip}
+
+.ft{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#3d78c9;isolation:isolate}
+.ft .vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;z-index:1;display:block}
+.ft .sky{display:none}
+.ft .gl{opacity:0;pointer-events:none}
+.ft .tint{position:absolute;inset:0 0 auto;height:38%;z-index:2;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(4,10,24,.42),rgba(4,10,24,.18) 55%,rgba(4,10,24,0))}
+.ft .fx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+
+.grid{position:relative;z-index:4;display:grid;
+  grid-template-columns:calc(528*var(--u)) calc(404*var(--u)) calc(404*var(--u)) 1fr;
+  padding:calc(78*var(--u)) 24px 0 calc(105*var(--u));align-items:start}
+.brand{display:flex;flex-direction:column;align-items:flex-start}
+
+.power{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;
+  font:400 max(calc(58*var(--u)),34px)/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;
+  color:#fff;border-radius:6px;--lit:0;-webkit-tap-highlight-color:transparent}
+.power:focus-visible{outline:2px solid rgba(255,255,255,.85);outline-offset:6px}
+.power svg{width:.63em;height:.78em;margin-right:.01em;overflow:visible;transform:translateY(.075em);
+  transition:transform .18s ease,filter .3s ease}
+.power .halo{opacity:var(--lit)}
+.power:hover svg{filter:drop-shadow(0 0 .09em rgba(255,255,255,.75)) drop-shadow(0 0 .25em rgba(255,255,255,.35))}
+.power:active svg{transform:translateY(.075em) scale(.94)}
+.tag{margin:max(calc(22*var(--u)),12px) 0 0;max-width:max(calc(300*var(--u)),220px);
+  font-size:max(calc(19.5*var(--u)),14px);line-height:1.5;color:rgba(255,255,255,.88)}
+.copy{margin:max(calc(34*var(--u)),20px) 0 0;font-size:max(calc(17*var(--u)),12.5px);color:rgba(255,255,255,.66)}
+
+.col h2{margin:0 0 max(calc(40*var(--u)),18px);font:400 max(calc(35*var(--u)),22px)/1.1 "Instrument Serif",Georgia,serif}
+.col ul{list-style:none;margin:0;padding:0;display:grid;gap:max(calc(19*var(--u)),11px)}
+.col a{position:relative;display:inline-block;color:rgba(255,255,255,.9);text-decoration:none;
+  font-size:max(calc(19.5*var(--u)),14px);line-height:1.3;padding-bottom:3px}
+.col a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:max(calc(1.6*var(--u)),1px);background:currentColor;
+  transform:scaleX(0);transform-origin:right;transition:transform .32s cubic-bezier(.6,0,.2,1)}
+.col a:hover::after,.col a:focus-visible::after{transform:scaleX(1);transform-origin:left}
+.col a:hover{color:#fff}
+.col a:focus-visible{outline:none}
+
+/* entrance: only when JS is running and motion is allowed */
+.js .rv{opacity:0;transform:translateY(calc(10*var(--u)))}
+.js .in .rv{opacity:1;transform:none;transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i)*60ms)}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:760px){
+  .ft{height:auto;min-height:100svh;padding-bottom:calc(170vw * 9 / 16 * .8)}
+  .ft .sky{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0}
+  .ft .vid{inset:auto;left:-35%;bottom:0;width:170%;height:auto;aspect-ratio:16/9;object-fit:cover;
+    -webkit-mask-image:linear-gradient(to bottom,transparent,#000 28%);mask-image:linear-gradient(to bottom,transparent,#000 28%)}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px;padding:44px 24px 0}
+  .brand{grid-column:1 / -1}
+  .power{font-size:48px}
+  .tag{font-size:16px;max-width:300px}
+  .copy{font-size:13px}
+  .col h2{font-size:26px;margin-bottom:16px}
+  .col a{font-size:16px}
+  .js .rv{transform:translateY(8px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .js .rv{opacity:1;transform:none}
+  .power svg,.col a::after{transition:none}
+}
+</style>
+</head>
+<body>
+<footer class="ft" id="ft">
+  <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+  <video class="vid" id="vid" muted playsinline preload="auto" poster="assets/poster.jpg" aria-hidden="true"></video>
+  <canvas class="vid gl" id="gl" aria-hidden="true"></canvas>
+  <div class="tint" aria-hidden="true"></div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+  <div class="grid" id="grid">
+    <div class="brand">
+      <button class="power rv" id="power" style="--i:0" type="button" aria-pressed="false" aria-label="offline — power button: take the scene offline">
+        <svg viewBox="0 0 50 62" aria-hidden="true">
+          <defs><filter id="bl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+          <g class="halo" filter="url(#bl)" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round">
+            <circle cx="25" cy="38.2" r="19"/>
+          </g>
+          <g stroke="currentColor" stroke-width="4.6" fill="none" stroke-linecap="round">
+            <path d="M14.2 22.6 A19 19 0 1 0 35.8 22.6"/>
+            <path d="M25 6.5 V33"/>
+          </g>
+        </svg><span aria-hidden="true">ffline</span>
+      </button>
+      <p class="tag rv" style="--i:1">Everything you need to know before you finally log off.</p>
+      <p class="copy rv" style="--i:2">© 2026 OFFLINE, Inc. All rights reserved.</p>
+    </div>
+    <nav class="col" aria-labelledby="h-plat">
+      <h2 class="rv" id="h-plat" style="--i:3">Platform</h2>
+      <ul>
+        <li class="rv" style="--i:4"><a href="#">Manifesto</a></li>
+        <li class="rv" style="--i:5"><a href="#">How it works</a></li>
+        <li class="rv" style="--i:6"><a href="#">Pricing</a></li>
+        <li class="rv" style="--i:7"><a href="#">FAQ</a></li>
+      </ul>
+    </nav>
+    <nav class="col" aria-labelledby="h-about">
+      <h2 class="rv" id="h-about" style="--i:4">About</h2>
+      <ul>
+        <li class="rv" style="--i:5"><a href="#">About</a></li>
+        <li class="rv" style="--i:6"><a href="#">Careers</a></li>
+        <li class="rv" style="--i:7"><a href="#">Privacy Policy</a></li>
+        <li class="rv" style="--i:8"><a href="#">Cookie Policy</a></li>
+      </ul>
+    </nav>
+    <nav class="col" aria-labelledby="h-soc">
+      <h2 class="rv" id="h-soc" style="--i:5">Social Media</h2>
+      <ul>
+        <li class="rv" style="--i:6"><a href="#">LinkedIn</a></li>
+        <li class="rv" style="--i:7"><a href="#">Instagram</a></li>
+        <li class="rv" style="--i:8"><a href="#">TikTok</a></li>
+      </ul>
+    </nav>
+  </div>
+  <p class="sr" id="status" aria-live="polite"></p>
+</footer>
+
+<script>
+{
+  const ft = document.getElementById('ft'), vid = document.getElementById('vid'),
+        fx = document.getElementById('fx'), sky = document.getElementById('sky'),
+        btn = document.getElementById('power'), status = document.getElementById('status');
+  const cx = fx.getContext('2d'), sx = sky.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = matchMedia('(max-width: 760px)');
+
+  // Clip timeline (seconds) and clip-frame geometry (1920×1080)
+  const T = { boot: 0.6, idle: 2.3, duskA: 2.7, nightB: 4.4, collapse: 4.46, launch: 4.72 };
+  const SCREEN = { x0: 806, y0: 505, x1: 1077, y1: 724 }, POINT = { x: 945, y: 594 };
+  const FLIGHT = 780, LIT = 900;
+
+  // state: idle (not yet booted) | booting | online | shutting | offline
+  let state = 'idle', dot = null, launched = false, landed = false, ended = false, lit = 0, litT0 = 0;
+  let W = 0, H = 0, dpr = 1, M = { s: 1, x: 0, y: 0 }, visible = true;
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const ease = p => p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+
+  // Seeded glints in the sky region of the clip frame
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const glints = Array.from({ length: 22 }, () => ({
+    x: 60 + rnd() * 1800, y: 30 + rnd() * 380, r: 6 + rnd() * 7,
+    ph: rnd() * Math.PI * 2, sp: 1.6 + rnd() * 1.8
+  }));
+
+  function measure() {
+    const fr = ft.getBoundingClientRect(), r = vid.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = fr.width; H = fr.height;
+    fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr);
+    const s = Math.max(r.width / 1920, r.height / 1080);
+    M = { s, x: r.left - fr.left + (r.width - 1920 * s) / 2, y: r.top - fr.top + (r.height - 1080 * s) };
+    if (phone.matches) { sky.width = Math.max(1, Math.round(W / 4)); sky.height = Math.max(1, Math.round(H / 4)); }
+  }
+  const mx = x => M.x + x * M.s, my = y => M.y + y * M.s;
+
+  // ---------- media ----------
+  if (!reduce) {
+    vid.src = matchMedia('(max-width: 900px)').matches ? 'assets/scene-720.mp4' : 'assets/scene-1080.mp4';
+  }
+  const posterImg = new Image(); posterImg.src = 'assets/poster.jpg';
+  posterImg.onload = () => paintSky(true);
+
+  function boot() {
+    if (reduce) return;
+    if (vid.readyState < 1) { vid.addEventListener('loadedmetadata', boot, { once: true }); return; }
+    vid.currentTime = T.boot;
+    state = 'booting'; launched = landed = ended = false; dot = null;
+    setPressed(false);
+    vid.play().catch(() => { state = 'online'; });
+  }
+  function shutdown() {
+    if (state === 'idle' && vid.readyState >= 1) vid.currentTime = T.idle;
+    state = 'shutting'; launched = landed = ended = false; dot = null;
+    setPressed(true);
+    vid.play().catch(() => { ended = launched = landed = true; finishOff(); });
+  }
+  function finishOff() { if (state === 'shutting' && ended && landed) state = 'offline'; }
+  function setPressed(off) {
+    btn.setAttribute('aria-pressed', String(off));
+    btn.setAttribute('aria-label', off ? 'offline — power button: bring the scene back online' : 'offline — power button: take the scene offline');
+    status.textContent = off ? 'Offline.' : 'Online.';
+  }
+  vid.addEventListener('ended', () => { ended = true; finishOff(); });
+
+  btn.addEventListener('click', () => {
+    if (reduce) {               // no video: toggle state and give the o a static glow
+      const off = btn.getAttribute('aria-pressed') !== 'true';
+      setPressed(off); btn.style.setProperty('--lit', off ? .6 : 0); return;
+    }
+    if (state === 'shutting') return;            // ignore clicks during switch-off
+    if (state === 'offline') boot();
+    else shutdown();                              // idle, booting or online
+  });
+
+  // ---------- arrival ----------
+  let arrived = false;
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      visible = e.isIntersecting;
+      if (!arrived && e.intersectionRatio >= .35) {
+        arrived = true; document.getElementById('grid').classList.add('in'); boot();
+      }
+    }
+  }, { threshold: [0, .35] });
+  io.observe(ft);
+
+  const ro = new ResizeObserver(() => { measure(); paintSky(true); });
+  ro.observe(ft); ro.observe(vid);
+
+  // ---------- phone sky: the clip's top rows, blurred and stretched ----------
+  function paintSky(force) {
+    if (!phone.matches || !sky.width) return;
+    const src = vid.readyState >= 2 && !reduce ? vid : (posterImg.complete && posterImg.naturalWidth ? posterImg : null);
+    if (!src) return;
+    if (!force && src === posterImg) return;
+    const w = sky.width, h = sky.height, pad = 12;
+    sx.filter = 'blur(4.5px)';   // 18px at the 1/4-resolution canvas
+    const k = (src.videoWidth || src.naturalWidth) / 1920;   // 720p clip vs 1080p poster
+    sx.drawImage(src, 395 * k, 0, 1130 * k, 150 * k, -pad, -pad, w + pad * 2, h + pad * 2);
+    sx.filter = 'none';
+  }
+
+  // ---------- interactive grass ----------
+  // A WebGL copy of the clip sits exactly over the <video> and re-renders only the grass.
+  // The grass is driven by a small physics field over the hill (192×36 cells, clip space): every cell
+  // has a bend, a bend velocity, a flattening ("press") and its own stiffness, and is coupled to its
+  // neighbours, so disturbances ripple outward and spring back with overshoot. The shader bends the
+  // clip's real blades from their roots using that field, darkens flattened grass, lets bent blades
+  // catch light, and adds a breeze whose gusts read as lighter waves rolling across the hill.
+  const hill = x => 845 + (x < 1100 ? .00008 : .00018) * (x - 1100) ** 2;   // hill crest in clip px
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const onGrass = (x, y) => smooth(hill(x) - 30, hill(x) + 50, y) * (x > 760 && x < 1125 && y < 890 ? 0 : 1);
+  const nearAt = y => .55 + 1.15 * smooth(860, 1080, y);                      // perspective: near blades are bigger
+  const grass = (() => {
+    const cv = document.getElementById('gl');
+    const gl = !reduce && cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!gl) { cv.remove(); return null; }
+    const GX = 192, GY = 36, CX = 10, CY = 8, Y0 = 800;                       // field covers clip y 800–1088
+    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const fs = `precision highp float;
+      uniform sampler2D tex,fld;uniform vec2 res;uniform vec4 map;uniform float time;
+      float crest(float x){return 845.+(x<1100.?.00008:.00018)*(x-1100.)*(x-1100.);}
+      float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
+      float vn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
+      vec2 F(vec2 q){vec4 t=texture2D(fld,vec2(q.x/1920.,(q.y-${Y0}.)/${GY * CY}.));return vec2(t.r*2.-1.,t.g);}
+      void main(){
+        vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/map.w;
+        vec2 c=(p-map.yz)/map.x;
+        float h=crest(c.x);
+        float m=smoothstep(h-24.,h+46.,c.y)*(1.-step(760.,c.x)*step(c.x,1125.)*step(c.y,890.));
+        if(m<=0.){gl_FragColor=texture2D(tex,c/vec2(1920.,1080.));return;}
+        float near=mix(.55,1.7,smoothstep(860.,1080.,c.y));
+        float s1=vn(c.x/9.),s2=vn(c.x/9.+41.7);
+        float stiff=.82+.36*s1;                                        // blade clumps differ slightly
+        // the field is read a little below the pixel, at the blade's root: the root holds, the blade above it leans
+        vec2 r=c+vec2(0.,26.*near);
+        vec2 f=F(r);
+        float slope=F(r+vec2(14.*near,0.)).x-F(r-vec2(14.*near,0.)).x;  // where the bend changes, blade sides catch light
+        float gust=vn(c.x/300.-time*.45)*.75+.25;                       // breeze rolling across the hill
+        float lean=sin(time*1.9-c.x*.012+s1*.7)*.6+.45;
+        vec2 d=vec2(f.x*16.*near*stiff+lean*gust*1.4*stiff*near*smoothstep(h-10.,h+60.,c.y),0.);
+        d.y=f.y*9.*near+abs(d.x)*.22;                                  // pressed grass flattens, bent tips dip
+        vec3 col=texture2D(tex,(c-d*m)/vec2(1920.,1080.)).rgb;
+        float shade=1.-m*(.2*f.y+.05*abs(f.x));                         // flattened / parted grass falls into shadow
+        float sheen=1.+m*(.3*abs(slope)+.035*(lean*gust-.4)*near);      // bent sides and gusts catch the light
+        gl_FragColor=vec4(col*shade*sheen,1.);
+      }`;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return null; }
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const mkTex = unit => {
+      gl.activeTexture(gl.TEXTURE0 + unit); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    const vTex = mkTex(0), fTex = mkTex(1);
+    const U = n => gl.getUniformLocation(pr, n), uRes = U('res'), uMap = U('map'), uTime = U('time');
+    gl.uniform1i(U('tex'), 0); gl.uniform1i(U('fld'), 1);
+
+    // physics field
+    const n = GX * GY, bend = new Float32Array(n), vel = new Float32Array(n), press = new Float32Array(n),
+          stiff = new Float32Array(n), px = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) stiff[i] = .7 + Math.random() * .6;
+    const K = 70, C = 6.5, KC = 18;                                         // spring, damping (underdamped), neighbour coupling
+    let calm = false, simT = 0;
+    let live = false, lastT = -1, dirty = true, vr = { w: 1, h: 1 }, ptr = null;
+
+    function simulate(dt, now) {
+      let energy = 0;
+      const P = ptr && now - ptr.t < 4000 ? ptr : null;
+      const still = P ? clamp((now - P.moved) / 600, 0, 1) : 0;            // resting hand presses deeper
+      const rN = P ? nearAt(P.y) : 1, rx = 82 * rN, ry = 56 * rN;
+      for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+        const k = j * GX + i, o = bend[k];
+        let T = 0, Pr = 0;
+        if (P) {
+          const dx = i * CX + CX / 2 - P.x, dy = Y0 + j * CY + CY / 2 - P.y, q = (dx / rx) ** 2 + (dy / ry) ** 2;
+          if (q < 1) {
+            const w = (1 - q) ** 2;
+            T = (Math.sin(clamp(dx / (rx * .8), -1, 1) * 1.5708) * .85 + P.vx * .5) * w           // part away + drag along the stroke
+              + Math.sin(now * .011 + i * 1.7 + j) * .04 * w * still;           // tiny tremble under a resting hand
+            Pr = w * (.45 + .4 * still);
+          }
+        }
+        const l = bend[k - (i > 0)], r = bend[k + (i < GX - 1)], u = bend[k - (j > 0) * GX], dn = bend[k + (j < GY - 1) * GX];
+        const a = K * stiff[k] * (T - o) - C * vel[k] + KC * (l + r + u + dn - 4 * o);
+        vel[k] += a * dt; bend[k] = clamp(o + vel[k] * dt, -1, 1);
+        const pp = press[k];
+        press[k] = pp + (Pr - pp) * Math.min(1, dt * (Pr > pp ? 14 : 2.2 * stiff[k]));  // flattens fast, rises slowly
+        energy += Math.abs(bend[k]) + Math.abs(vel[k]) + press[k];
+      }
+      return energy;
+    }
+    function uploadField() {
+      for (let k = 0; k < n; k++) { px[k * 4] = Math.round(bend[k] * 127.5 + 127.5); px[k * 4 + 1] = Math.round(press[k] * 255); }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GX, GY, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    }
+    uploadField();
+
+    const size = () => {
+      const r = cv.getBoundingClientRect();
+      vr = { w: r.width, h: r.height };
+      cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+      gl.viewport(0, 0, cv.width, cv.height); dirty = true;
+    };
+    new ResizeObserver(size).observe(cv);
+    const toClip = e => {
+      const r = cv.getBoundingClientRect(), s = Math.max(r.width / 1920, r.height / 1080);
+      return { x: (e.clientX - r.left - (r.width - 1920 * s) / 2) / s, y: (e.clientY - r.top - (r.height - 1080 * s)) / s, s };
+    };
+
+    ft.addEventListener('pointermove', e => {
+      const c = toClip(e), now = performance.now();
+      if (ptr) {
+        const dtm = Math.max(1, now - ptr.t), vx = (c.x - ptr.x) / dtm, sp = Math.hypot(c.x - ptr.x, c.y - ptr.y) / dtm;
+        ptr.vx = clamp(ptr.vx * .6 + vx * .4 * 1.4, -1, 1);
+        if (sp > .04) ptr.moved = now;
+        if (sp > 1.1 && onGrass(c.x, c.y) > .05 && Math.random() < .3) seedsAt(e, c, vx);
+        Object.assign(ptr, { x: c.x, y: c.y, t: now });
+      } else ptr = { x: c.x, y: c.y, t: now, moved: now, vx: 0 };
+      calm = false;
+    });
+    const drop = () => { ptr = null; };
+    ft.addEventListener('pointerleave', drop);
+    ft.addEventListener('pointercancel', drop);
+    ft.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') drop(); });
+    ft.addEventListener('pointerdown', e => {
+      if (e.target.closest('a,button')) return;
+      const c = toClip(e);
+      if (onGrass(c.x, c.y) < .05) return;
+      const rN = nearAt(c.y);                                             // a gust: blades flung outward, then ripple back
+      for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+        const dx = i * CX + CX / 2 - c.x, dy = Y0 + j * CY + CY / 2 - c.y, q = (dx / (140 * rN)) ** 2 + (dy / (80 * rN)) ** 2;
+        if (q < 1) vel[j * GX + i] += Math.sign(dx) * (1 - q) * 9;
+      }
+      for (let i = 0; i < 3; i++) seedsAt(e, c, (Math.random() - .5) * .8);
+      calm = false;
+    });
+
+    return {
+      render(now) {
+        if (vid.readyState < 2) return;
+        if (ptr) ptr.vx *= .9;                                            // drag fades when the pointer slows
+        if (!calm) {
+          const dt = clamp((now - (simT || now)) / 1000, 0, 1 / 20);
+          let e = 0; for (let st = 0; st < 2; st++) e = simulate(dt / 2, now);
+          uploadField();
+          if (!ptr && e < .5) { bend.fill(0); vel.fill(0); press.fill(0); uploadField(); calm = true; }
+        }
+        simT = now;
+        const t = vid.currentTime;
+        if (t !== lastT || dirty || !vid.paused) {
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid); lastT = t; dirty = false;
+        }
+        const s = Math.max(vr.w / 1920, vr.h / 1080);
+        gl.uniform2f(uRes, cv.width, cv.height);
+        gl.uniform4f(uMap, s, (vr.w - 1920 * s) / 2, vr.h - 1080 * s, dpr);
+        gl.uniform1f(uTime, now / 1000);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!live) { cv.style.opacity = 1; live = true; }   // the breeze keeps this layer on once the clip is ready
+      }
+    };
+  })();
+
+  // dandelion seeds kicked up from the grass (screen px, drawn on the fx canvas)
+  const seeds = [];
+  function seedsAt(e, c, vx) {
+    if (seeds.length > 36) return;
+    const fr = ft.getBoundingClientRect();
+    seeds.push({ x: e.clientX - fr.left + (Math.random() - .5) * 40, y: e.clientY - fr.top + (Math.random() - .5) * 14, vx: vx * 60 + (Math.random() - .5) * 30,
+      vy: -(35 + Math.random() * 45), r: (9 + Math.random() * 6) * c.s, rot: (Math.random() - .5) * .6,
+      ph: Math.random() * 6, t0: performance.now(), life: 3200 + Math.random() * 2200 });
+  }
+  let lastSeedT = 0;
+  function drawSeeds(now) {
+    const dt = Math.min(.05, (now - (lastSeedT || now)) / 1000); lastSeedT = now;
+    for (let i = seeds.length - 1; i >= 0; i--) {
+      const d = seeds[i], a = (now - d.t0) / d.life;
+      if (a >= 1) { seeds.splice(i, 1); continue; }
+      d.vx *= 1 - dt * .9; d.vy = d.vy * (1 - dt * .5) - dt * 4;
+      d.x += (d.vx + Math.sin(now / 600 + d.ph) * 14) * dt; d.y += d.vy * dt;
+      const al = Math.min(1, a * 8) * (1 - a) ** 1.5 * .85, r = d.r, rot = d.rot + Math.sin(now / 700 + d.ph) * .25;
+      cx.save(); cx.translate(d.x, d.y); cx.rotate(rot); cx.globalAlpha = al;
+      cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(.6, r * .07); cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(0, r * .55); cx.lineTo(0, -r * .25);          // stalk
+      for (let j = 0; j < 9; j++) {                                          // pappus
+        const th = -Math.PI / 2 + (j - 4) * .3;
+        cx.moveTo(0, -r * .25); cx.lineTo(Math.cos(th) * r * .75, -r * .25 + Math.sin(th) * r * .75);
+      }
+      cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, r * .6, r * .08, 0, 7); cx.fill();
+      cx.restore();
+    }
+  }
+
+  // ---------- overlay drawing ----------
+  function star(x, y, r, a) {
+    cx.globalAlpha = a;
+    const g = cx.createRadialGradient(x, y, 0, x, y, r * .9);
+    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * .9, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath();
+    cx.moveTo(x, y - r); cx.quadraticCurveTo(x, y, x + r, y); cx.quadraticCurveTo(x, y, x, y + r);
+    cx.quadraticCurveTo(x, y, x - r, y); cx.quadraticCurveTo(x, y, x, y - r); cx.fill();
+  }
+
+  function scanline(now) {
+    const x0 = mx(SCREEN.x0), y0 = my(SCREEN.y0), x1 = mx(SCREEN.x1), y1 = my(SCREEN.y1);
+    const w = x1 - x0, h = y1 - y0, band = 52 * M.s;
+    cx.save();
+    cx.beginPath(); cx.roundRect ? cx.roundRect(x0, y0, w, h, 14 * M.s) : cx.rect(x0, y0, w, h); cx.clip();
+    const flick = .9 + .1 * Math.sin(now * .037) + (Math.random() < .04 ? -.35 : 0);
+    const y = y0 - band + ((now / 1800) % 1) * (h + band * 2);
+    const g = cx.createLinearGradient(0, y - band / 2, 0, y + band / 2);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${.10 * flick})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.globalAlpha = 1; cx.fillStyle = g; cx.fillRect(x0, y - band / 2, w, band);
+    cx.fillStyle = `rgba(255,255,255,${.012 + Math.random() * .012})`; cx.fillRect(x0, y0, w, h);
+    cx.restore();
+  }
+
+  function endPoint() {
+    const fr = ft.getBoundingClientRect(), r = btn.querySelector('svg').getBoundingClientRect();
+    return { x: r.left - fr.left + r.width * .5, y: r.top - fr.top + r.height * (38.2 / 62) };
+  }
+
+  function drawDot(now) {
+    const p = clamp((now - dot.t0) / FLIGHT, 0, 1), e = ease(p);
+    const a = dot.a, c = dot.c, b = endPoint();
+    const x = (1 - e) ** 2 * a.x + 2 * (1 - e) * e * c.x + e * e * b.x;
+    const y = (1 - e) ** 2 * a.y + 2 * (1 - e) * e * c.y + e * e * b.y;
+    const core = Math.max(1.6, M.s * 5) * (0.7 + 1.5 * Math.sin(Math.PI * p)) * (1 - .55 * p * p);
+    cx.globalAlpha = 1;
+    const g = cx.createRadialGradient(x, y, 0, x, y, core * 6);
+    g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.18, 'rgba(225,232,255,.45)');
+    g.addColorStop(.5, 'rgba(190,205,255,.12)'); g.addColorStop(1, 'rgba(190,205,255,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, core * 6, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, y, core, 0, 7); cx.fill();
+    if (p >= 1) { dot = null; landed = true; lit = .9; litT0 = now; finishOff(); }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    // power-o halo decay: --lit .9 → 0 over .9 s
+    if (lit > 0) {
+      const p = clamp((now - litT0) / LIT, 0, 1); lit = .9 * (1 - p) * (1 - p * .3);
+      btn.style.setProperty('--lit', p >= 1 ? 0 : lit.toFixed(3)); if (p >= 1) lit = 0;
+    }
+    if (reduce || !visible) return;
+    const t = vid.currentTime || 0;
+
+    if (state === 'booting' && t >= T.idle) { vid.pause(); state = 'online'; }
+    if (state === 'shutting' && !launched && t >= T.launch) {
+      launched = true;
+      const a = { x: mx(POINT.x), y: my(POINT.y) }, b = endPoint();
+      dot = { t0: now, a, c: { x: a.x * .78 + b.x * .22, y: b.y - Math.min(H * .1, 90) } };
+    }
+    if (!vid.paused) paintSky(false);
+
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+
+    // glints: ~10 by day, growing to ~22 as the clip's sky reaches night
+    const night = clamp((t - T.duskA) / (T.nightB - T.duskA), 0, 1), n = 10 + 12 * night;
+    for (let i = 0; i < glints.length; i++) {
+      const w = clamp(n - i, 0, 1); if (!w) break;
+      const g = glints[i], tw = Math.max(0, Math.sin(g.ph + now / 1000 * g.sp)) ** 4;
+      if (tw < .02) continue;
+      star(mx(g.x), my(g.y), g.r * M.s * (.6 + .4 * tw), tw * w * (.55 + .35 * night));
+    }
+
+    if ((state === 'online' || (state === 'booting' && t > 1.9) || (state === 'shutting' && t < T.collapse)) && vid.readyState >= 2)
+      scanline(now);
+
+    if (dot) drawDot(now);
+    cx.globalCompositeOperation = 'source-over';
+    if (seeds.length) drawSeeds(now); else lastSeedT = 0;
+    if (grass) grass.render(now);
+  }
+
+  measure();
+  if (reduce) { document.getElementById('grid').classList.add('in'); }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

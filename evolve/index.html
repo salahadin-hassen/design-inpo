@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Intelligence Designed To Evolve</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://db.onlinewebfonts.com/c/8cb707a9b8a73f8a7403336b861c3074?family=BubbledotICG-FinePos"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true">
+      <canvas class="bg-canvas"></canvas>
+    </div>
+
+    <div class="page">
+      <!-- Header -->
+      <header class="header">
+        <a href="#" class="logo" aria-label="Home">
+          <img src="assets/logo.webp" alt="" width="52" height="52" />
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a href="#" class="nav-link is-active" aria-current="page">Home</a>
+          <a href="#" class="nav-link">Product</a>
+          <a href="#" class="nav-link">Case Studies</a>
+          <a href="#" class="nav-link">Contact</a>
+        </nav>
+
+        <a href="#" class="sign-in">Sign in</a>
+
+        <button
+          class="burger"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <span></span><span></span><span></span>
+        </button>
+      </header>
+
+      <!-- Mobile menu -->
+      <div class="menu-overlay" hidden></div>
+      <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile" hidden>
+        <a href="#" class="m-link is-active" aria-current="page" style="--i: 0">Home</a>
+        <a href="#" class="m-link" style="--i: 1">Product</a>
+        <a href="#" class="m-link" style="--i: 2">Case Studies</a>
+        <a href="#" class="m-link" style="--i: 3">Contact</a>
+        <a href="#" class="m-sign-in" style="--i: 4">Sign in</a>
+      </nav>
+
+      <!-- Hero -->
+      <main class="hero">
+        <div class="trust anim" style="--d: 0.05s">
+          <span class="avatar a1"><span class="avatar-inner"><i class="fa-brands fa-microsoft" aria-hidden="true"></i></span></span>
+          <span class="avatar a2"><span class="avatar-inner"><i class="fa-brands fa-amazon" aria-hidden="true"></i></span></span>
+          <span class="avatar a3"><span class="avatar-inner"><i class="fa-brands fa-google" aria-hidden="true"></i></span></span>
+          <span class="trust-pill">Trusted by 2000+ Enterprises</span>
+        </div>
+
+        <h1 class="headline">
+          <span class="line l1">Intelligence</span>
+          <span class="line l2">Designed To Evolve</span>
+        </h1>
+
+        <p class="subhead anim" style="--d: 0.28s">
+          Build applications that reason, adapt and collaborate using a modular
+          AI platform designed for production.
+        </p>
+
+        <a href="#" class="cta anim" style="--d: 0.4s">Get Started</a>
+      </main>
+
+      <!-- Stats -->
+      <section class="stats" aria-label="Platform metrics">
+        <div class="stat anim" style="--d: 0.5s">
+          <span class="stat-icon" aria-hidden="true">&lt;</span>
+          <span class="stat-value" data-target="120" data-suffix="ms" data-decimals="0">0ms</span>
+          <span class="stat-label">Inference Time</span>
+        </div>
+        <div class="stat anim" style="--d: 0.58s">
+          <span class="stat-icon" aria-hidden="true">%</span>
+          <span class="stat-value" data-target="99.99" data-suffix="%" data-decimals="2">0.00%</span>
+          <span class="stat-label">Platform Uptime</span>
+        </div>
+        <div class="stat anim" style="--d: 0.66s">
+          <span class="stat-icon" aria-hidden="true">*</span>
+          <span class="stat-value" data-target="24" data-suffix="/7" data-decimals="0">0/7</span>
+          <span class="stat-label">Autonomous Runtime</span>
+        </div>
+        <div class="stat anim" style="--d: 0.74s">
+          <span class="stat-icon" aria-hidden="true">#</span>
+          <span class="stat-value" data-target="2.4" data-suffix="M" data-decimals="1">0.0M</span>
+          <span class="stat-label">Context Windows</span>
+        </div>
+      </section>
+    </div>
+
+    <script src="assets/scene.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

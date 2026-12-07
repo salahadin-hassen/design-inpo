@@ -1,10 +1,58 @@
-# Splash Squad
+# design-inpo
+
+A collection of design projects: landing pages, hero sections, footers and one browser game. Each folder is a separate project with its own files. They share nothing except this repository.
+
+## Projects
+
+### React + Vite apps
+
+Each of these has its own `package.json`. To run one:
+
+```bash
+cd <folder>
+npm install
+npm run dev
+```
+
+| Folder | What it is | Stack |
+| --- | --- | --- |
+| [`alwayzz/`](alwayzz) | Alwayzz: landing page for an on-demand creative service | React, Vite, Lucide |
+| [`aurai/`](aurai) | Aurai: video hero for a wellness companion app | React, TypeScript, Tailwind |
+| [`cinematic/`](cinematic) | Cinematic: full-screen streaming hero with a video background ([README](cinematic/README.md)) | React, Tailwind v4 |
+| [`equilibrium/`](equilibrium) | Equilibrium: landing page | React, TypeScript, Tailwind |
+| [`mainframe/`](mainframe) | Mainframe®: hero with a scroll-scrubbed video and a typewriter headline | React, TypeScript, Tailwind |
+| [`wanderful/`](wanderful) | Wanderful: travel landing page | React, TypeScript, Tailwind, GSAP |
+
+### Static pages
+
+These have no build step. Serve the folder with any static server so that relative fonts, assets and scripts load:
+
+```bash
+npx serve <folder>        # or: python3 -m http.server -d <folder>
+```
+
+| Folder | What it is |
+| --- | --- |
+| [`evolve/`](evolve) | "Intelligence Designed To Evolve": AI platform landing page |
+| [`grass-footer/`](grass-footer) | A footer with grass that moves when the pointer runs through it |
+| [`meadowbell/`](meadowbell) | Meadowbell: page for an animated farming series |
+| [`offline/`](offline) | offline: footer design |
+| [`planet-jumping/`](planet-jumping) | Planet Jumping: canvas planet explorer |
+| [`sora-ya/`](sora-ya) | Sora-ya Tea: bilingual (English and Japanese) tea shop (`src.html` is the source version) |
+| [`vantage/`](vantage) | Vantage: "Stop Digging Through Dashboards" analytics landing page |
+| [`vesper/`](vesper) | Vesper.ai: landing page for AI agent infrastructure |
+
+`junglemind/` is ignored here because it has its own repository: [salahadin-hassen/Jungle-mind](https://github.com/salahadin-hassen/Jungle-mind).
+
+## Splash Squad (repository root)
+
+The game lives at the root of the repository, in `src/`, `e2e/`, `public/` and the root `package.json`.
 
 A browser-based 3D physics party game. Four critters (Pebble the Otter, Timber the Beaver, Bandit the Raccoon and Pip the Frog) hang onto one swim ring and steer it by farting. Each critter pushes from its own spot on the ring, so pushing together drives the ring straight and fast, while pushing apart spins it. Play solo with three AI helpers, or play with up to four people on keyboards and gamepads.
 
 Stack: Vite 8, React 19, TypeScript 7, Three.js r187 and Rapier 0.21 (`@dimforge/rapier3d-compat`). There is no backend. All art and sound are procedural.
 
-## Run it
+### Run it
 
 ```bash
 npm install
@@ -13,14 +61,14 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
 ```
 
-## How it plays
+### How it plays
 
 - **Push** with a stick or keys. Up means up the course. Your push acts at your seat, so an off-centre push spins the ring.
 - **Blast:** hold to build pressure, then release to fart. When two or more critters release within the sync window, they fire a *Squad Blast* that is stronger the more of them join in.
 - **Butt heat:** pushing or blasting for a long stretch makes a critter's butt glow red and then **overheat**. An overheated critter pushes at 35% power and blasts at 50% until it cools down by resting. The HUD shows each critter's heat bar.
 - **Recovery:** capsizing or leaving the course respawns the crew at the last checkpoint. Any player can call a reset.
 
-### The course: 7 sections, 6 checkpoints
+#### The course: 7 sections, 6 checkpoints
 
 | Section | What it tests | Obstacles |
 | --- | --- | --- |
@@ -40,7 +88,7 @@ The obstacles follow fixed rules:
 
 Each obstacle also has its own sound and visual feedback, and gamepads rumble on impacts, stings, blasts and overheating.
 
-### Difficulty
+#### Difficulty
 
 | | Relaxed | Standard | Chaos |
 | --- | --- | --- | --- |
@@ -51,11 +99,11 @@ Each obstacle also has its own sound and visual feedback, and gamepads rumble on
 
 Best times are stored per difficulty and per crew type (solo or squad). Medal thresholds are per difficulty.
 
-### Results
+#### Results
 
 At the finish the game shows the time, a medal, your record and what the next medal needs. It also shows one award per critter (Sync Star, Hot Pants, Rogue Tooter, Gas Giant, Blast Master, Cool Cucumber, Along for the Ride), team stats (best Squad Blast, top speed, capsizes, stings, whirlpools, bumps) and checkpoint splits. You can change the difficulty for the next run from this screen.
 
-## Local multiplayer (1–4)
+### Local multiplayer (1–4)
 
 Each seat is a critter, so choosing a seat chooses your character.
 
@@ -73,11 +121,11 @@ Each seat is a critter, so choosing a seat chooses your character.
 - Enter or Start launches the race. Esc, P or Start pauses, and Ⓐ resumes.
 - Unplugging a seated gamepad pauses the race and frees its seat. Plug it back in and press Ⓐ to resume and rejoin.
 
-## Checks
+### Checks
 
 ```bash
 npm run typecheck  # tsc -b
-npm run lint       # oxlint
+npm run lint       # oxlint (game code only: src/ and e2e/)
 npm test           # vitest: pure logic + headless Rapier simulations
 ```
 
@@ -87,7 +135,7 @@ The test suite has 105 tests. Highlights:
 - **Lobby and gamepad:** seat rules, deadzone, press edges, flicks, disconnects and rumble, tested with a fake gamepad.
 - **Awards**, plus full-course bot runs (solo and four-player) that pass all 6 checkpoints and finish.
 
-### Browser playtests
+#### Browser playtests
 
 These need the dev server running. The scripts read state through the dev-only `window.__splash` hook, which production builds strip out. Headless Chrome renders WebGL in software at about 1 fps here, so the race clock barely advances. Use `HEADED=1` to run system Chrome in a visible, GPU-accelerated window, and don't type into that window while it runs.
 
@@ -100,9 +148,9 @@ HEADED=1 node e2e/snap.mjs   # quick gameplay frames (quiet start, squad blast, 
 npm run playtest -- <url>    # older keyboard playtest (PLAYTEST_GPU=1 for a GPU window)
 ```
 
-Screenshots are saved to `e2e/screenshots/after/`.
+Screenshots are saved to `e2e/screenshots/after/` (`ui.mjs`, `playtest.mjs`) and `e2e/screenshots/wip/` (`tour.mjs`, `snap.mjs`). Pass a different folder as the second argument.
 
-## Architecture
+### Architecture
 
 ```
 src/
@@ -130,7 +178,7 @@ Key decisions:
 - **The ring is round and has no keel.** Pushes act at each seat in a frame aligned with the course. This makes conflicting pushes spin the ring, which is the core mechanic.
 - **Inputs don't depend on the device.** Keyboard rows and gamepads all implement `InputSource`. `Lobby` decides who sits where and is unit-tested without the DOM.
 
-## Known limitations
+### Known limitations
 
 - **Medal times are placeholders.** I set them from bot runs (bot crews finish in about 100–140 s and earn silver or bronze), not from human playtests.
 - **Gamepads were only tested with a mocked `navigator.getGamepads`** (standard mapping). Pads with a non-standard mapping are untested, and rumble needs a browser that supports `vibrationActuator`.

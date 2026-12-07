@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hollyoak's Plucky Sprout Squad · Meadowbell</title>
+<meta name="description" content="Learn the ways of the meadow with Hollyoak's Plucky Sprout Squad, an animated farming series from Meadowbell.">
+<link rel="preload" href="fonts/grandstander-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/3ca5d10d-ea2f-4907-876f-33bde169469e.jpg" as="image" fetchpriority="high">
+<script>
+  // Hide the entrance elements before first paint; the intro script reveals them.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro');
+</script>
+<style>
+  /* Fonts: self-hosted latin subsets (Grandstander 900, Inter variable covering 400/500) */
+  @font-face {
+    font-family: 'Grandstander';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url(fonts/grandstander-900-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url(fonts/inter-latin.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root {
+    --u: calc(100vw / 1440);
+    --green: #5b875c;
+    --sage: rgba(173, 196, 174, .45);
+    --mint: rgba(204, 218, 173, .6);
+    --shadow-blue: rgba(28, 70, 120, .28);
+    --display: 'Grandstander', 'Arial Rounded MT Bold', ui-rounded, system-ui, sans-serif;
+    --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #79a548;
+    color: #fff;
+    font-family: var(--body);
+    font-weight: 400;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  a { color: inherit; text-decoration: none; }
+  img, svg, video { display: block; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  /* ───────── Frame: one 1440×1280 (9:8) stage scaled by --u ───────── */
+  .hero {
+    position: relative;
+    width: 100%;
+    height: calc(1280 * var(--u));
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Scene: plate + looping video of the same plate. Nothing drawn in code. */
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: #5f9fdc;
+  }
+  .scene .plate {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+  /* The square video is the plate mirror-padded 120/1920 top and bottom:
+     100% width, 112.5% height, top −6.25% puts its middle exactly on the plate. */
+  .scene video {
+    position: absolute;
+    left: 0;
+    top: -6.25%;
+    width: 100%;
+    height: 112.5%;
+    object-fit: fill;
+    opacity: 0;
+    transition: opacity .4s linear;
+  }
+  .scene video.is-playing { opacity: 1; }
+
+  /* Every placed element uses frame units: left/top in u */
+  .at { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); }
+
+  /* ───────── Nav ───────── */
+  .logo {
+    --x: 31; --y: 20.7;              /* cap top of the wordmark at y = 23 */
+    display: flex;
+    align-items: center;
+    gap: calc(9 * var(--u));
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: calc(29.5 * var(--u));
+    line-height: 1;
+    letter-spacing: -.005em;
+  }
+  .logo svg {
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
+    margin-top: calc(-3 * var(--u));
+    flex: none;
+  }
+
+  .navpill {
+    --x: 443; --y: 13;
+    width: calc(546 * var(--u));
+    height: calc(50 * var(--u));
+    border-radius: calc(25 * var(--u));
+    background: var(--sage);
+    -webkit-backdrop-filter: blur(calc(14 * var(--u))) saturate(1.1);
+    backdrop-filter: blur(calc(14 * var(--u))) saturate(1.1);
+    display: flex;
+    align-items: center;
+    gap: calc(54 * var(--u));
+    padding-left: calc(49 * var(--u));
+    margin: 0;
+    list-style: none;
+    font-weight: 500;
+    font-size: calc(19.5 * var(--u));
+    line-height: 1;
+  }
+  .navpill a { display: block; padding: calc(6 * var(--u)) 0; transition: opacity .2s; }
+  .navpill a:hover { opacity: .8; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out), background-color .3s;
+  }
+  .pill:hover { transform: translateY(calc(-2 * var(--u))); }
+  .pill-white { background: #fff; color: var(--green); box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(28, 70, 120, .12); }
+  .pill-white:hover { box-shadow: 0 calc(8 * var(--u)) calc(20 * var(--u)) rgba(28, 70, 120, .18); }
+
+  .join-nav {
+    --x: 1311; --y: 14;
+    width: calc(105 * var(--u));
+    height: calc(45 * var(--u));
+    font-size: calc(18.5 * var(--u));
+  }
+
+  /* ───────── Copy ───────── */
+  .display {
+    font-family: var(--display);
+    font-weight: 900;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .kicker {
+    position: absolute;
+    left: 0; right: 0;
+    top: calc(199.85 * var(--u));     /* cap top at y = 203 */
+    text-align: center;
+    font-size: calc(40.5 * var(--u));
+    line-height: calc(40.5 * var(--u));
+    letter-spacing: .01em;
+    text-shadow: 0 calc(3 * var(--u)) calc(14 * var(--u)) var(--shadow-blue);
+  }
+  .headline {
+    position: absolute;
+    left: 0; right: 0;
+    top: calc(262.59 * var(--u));     /* cap top at y = 261, line pitch 118 */
+    text-align: center;
+    font-size: calc(143.5 * var(--u));
+    line-height: calc(118 * var(--u));
+    letter-spacing: -.005em;
+    text-shadow: 0 calc(4 * var(--u)) calc(18 * var(--u)) var(--shadow-blue);
+  }
+  .headline .line { display: block; }
+  .sub {
+    position: absolute;
+    left: 0; right: 0;
+    top: calc(504 * var(--u));
+    margin: 0;
+    text-align: center;
+    font-size: calc(21.2 * var(--u));
+    line-height: calc(27 * var(--u));
+    text-shadow: 0 calc(2 * var(--u)) calc(12 * var(--u)) rgba(28, 70, 120, .22);
+  }
+  .sub .l { display: block; }
+
+  .join-hero {
+    --x: 550; --y: 617;
+    width: calc(144 * var(--u));
+    height: calc(59 * var(--u));
+    font-size: calc(22 * var(--u));
+  }
+  .watch {
+    --x: 707; --y: 619;
+    width: calc(184 * var(--u));
+    height: calc(58 * var(--u));
+    gap: calc(10 * var(--u));
+    background: var(--mint);
+    -webkit-backdrop-filter: blur(calc(12 * var(--u)));
+    backdrop-filter: blur(calc(12 * var(--u)));
+    font-size: calc(19.5 * var(--u));
+    color: #fff;
+  }
+  .watch:hover { background: rgba(214, 226, 186, .7); }
+  .watch svg { width: calc(16 * var(--u)); height: calc(18 * var(--u)); flex: none; }
+
+  /* ───────── Chapters ───────── */
+  .ch-title {
+    --x: 137; --y: 863.2;             /* cap top at y = 866 */
+    font-size: calc(36 * var(--u));
+    line-height: calc(36 * var(--u));
+    letter-spacing: .01em;
+    text-shadow: 0 calc(3 * var(--u)) calc(14 * var(--u)) rgba(28, 70, 90, .25);
+  }
+  .ch-link {
+    position: absolute;
+    right: calc((1440 - 1308) * var(--u));
+    top: calc(870.6 * var(--u));      /* shares the title's baseline */
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(7 * var(--u));
+    font-size: calc(22 * var(--u));
+    line-height: calc(22 * var(--u));
+    text-shadow: 0 calc(2 * var(--u)) calc(10 * var(--u)) rgba(28, 70, 90, .3);
+  }
+  .ch-link .chev { display: inline-block; transition: transform .3s var(--ease-out); }
+  .ch-link:hover .chev { transform: translateX(calc(5 * var(--u))); }
+
+  .cards { margin: 0; padding: 0; list-style: none; }
+  .card {
+    position: absolute;
+    top: calc(913 * var(--u));
+    left: calc(var(--x) * var(--u));
+    width: calc(378 * var(--u));
+    height: calc(273 * var(--u));
+  }
+  .card:nth-child(1) { --x: 133; }
+  .card:nth-child(2) { --x: 531; }
+  .card:nth-child(3) { --x: 929; }
+  .card a {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(15 * var(--u));
+    overflow: hidden;
+    background: #8db36a;
+    box-shadow: 0 calc(10 * var(--u)) calc(28 * var(--u)) rgba(30, 60, 20, .22), 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(30, 60, 20, .12);
+    transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out);
+    /* keep the rounded clip on the zooming image in Safari */
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+  }
+  .card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .6s var(--ease-out);
+  }
+  .card a:hover {
+    transform: translateY(calc(-8 * var(--u)));
+    box-shadow: 0 calc(18 * var(--u)) calc(36 * var(--u)) rgba(30, 60, 20, .26), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(30, 60, 20, .12);
+  }
+  .card a:hover img { transform: scale(1.05); }
+  .card .play {
+    position: absolute;
+    left: calc(20 * var(--u));
+    bottom: calc(20 * var(--u));
+    width: calc(30 * var(--u));
+    height: calc(34 * var(--u));
+    filter: drop-shadow(0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, .3));
+  }
+
+  /* Entrance: hidden only until the Web Animations timeline takes over */
+  .intro [data-in] { opacity: 0; }
+
+  /* ───────── Phones ───────── */
+  @media (max-width: 820px) {
+    .hero {
+      height: auto;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      padding: max(14px, env(safe-area-inset-top)) 0 28px;
+    }
+    /* One 9:8 box as tall as the hero, slid so the boy and dog stay in view */
+    .scene {
+      inset: 0 auto 0 18%;
+      height: 100%;
+      width: auto;
+      aspect-ratio: 9 / 8;
+      transform: translateX(-18%);
+    }
+    .at, .kicker, .headline, .sub, .ch-link, .card { position: static; }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+    }
+    .logo { font-size: 22px; gap: 7px; }
+    .logo svg { width: 20px; height: 20px; margin-top: -2px; }
+    .navpill { display: none; }
+    .join-nav { width: auto; height: 38px; padding: 0 18px; font-size: 15px; }
+
+    .copy { margin-top: 44px; padding: 0 20px; text-align: center; }
+    .kicker { font-size: 22px; line-height: 1.1; text-shadow: 0 2px 10px var(--shadow-blue); }
+    .headline {
+      margin-top: 6px;
+      font-size: 51px;
+      line-height: .92;
+      text-shadow: 0 3px 14px var(--shadow-blue);
+    }
+    .sub {
+      margin: 14px auto 0;
+      max-width: 22em;
+      font-size: 15.5px;
+      line-height: 1.45;
+      /* tighter, darker shadow: on phones the subline crosses the white cloud */
+      text-shadow: 0 1px 2px rgba(28, 70, 120, .45), 0 2px 14px rgba(28, 70, 120, .5);
+    }
+    .sub .l { display: inline; }
+    .ctas { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+    .join-hero { width: auto; height: 48px; padding: 0 24px; font-size: 17px; }
+    .watch { width: auto; height: 48px; padding: 0 20px; gap: 8px; font-size: 16px; }
+    .watch svg { width: 13px; height: 15px; }
+    .pill:hover { transform: translateY(-2px); }
+
+    .spacer { flex: 1 0 210px; }
+
+    .chapters-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+    .ch-title { font-size: 24px; line-height: 1; }
+    .ch-link { font-size: 15px; line-height: 1; gap: 5px; }
+    .ch-link:hover .chev { transform: translateX(4px); }
+
+    .cards {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 6px 20px 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding: 0 20px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cards::-webkit-scrollbar { display: none; }
+    .card {
+      flex: none;
+      width: min(76vw, 340px);
+      height: auto;
+      aspect-ratio: 378 / 273;
+      scroll-snap-align: start;
+    }
+    .card a { border-radius: 14px; box-shadow: 0 8px 22px rgba(30, 60, 20, .25); }
+    .card a:hover { transform: translateY(-4px); }
+    .card .play { left: 14px; bottom: 14px; width: 24px; height: 27px; }
+  }
+
+  /* ───────── Reduced motion: no video, no transitions ───────── */
+  @media (prefers-reduced-motion: reduce) {
+    .scene video { display: none; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .pill:hover, .card a:hover, .card a:hover img, .ch-link:hover .chev { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="scene" aria-hidden="true">
+    <img class="plate" alt="" width="2160" height="1920" fetchpriority="high" decoding="async"
+         src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/3ca5d10d-ea2f-4907-876f-33bde169469e.jpg">
+  </div>
+  <p class="sr-only">A boy and his beagle lie on a sunny grassy hillside, looking up at a big blue sky full of clouds, with a green valley far off.</p>
+
+  <nav class="top" aria-label="Main">
+    <a class="logo at" href="#top" data-in="nav" aria-label="Meadowbell home">
+      <svg viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M13 25V13.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M12.6 13.2C12.4 7.4 8.6 4 2.4 4.2c-.3 6 3.6 9.6 10.2 9z" fill="#fff"/>
+        <path d="M13.4 15.4c.3-6.2 4.4-9.8 11-9.5.3 6.4-3.8 10-11 9.5z" fill="#fff"/>
+      </svg>
+      <span>Meadowbell</span>
+    </a>
+    <ul class="navpill at" data-in="nav">
+      <li><a href="#farm">Farm</a></li>
+      <li><a href="#gear">Gear</a></li>
+      <li><a href="#chapters">Chapters</a></li>
+      <li><a href="#crew">Our Crew</a></li>
+    </ul>
+    <a class="pill pill-white join-nav at" href="#join" data-in="nav">Join us</a>
+  </nav>
+
+  <div class="copy">
+    <p class="display kicker" data-in="kicker">Hollyoak's</p>
+    <h1 class="display headline">
+      <span class="sr-only">Hollyoak's </span>
+      <span class="line" data-in="line">Plucky</span>
+      <span class="line" data-in="line">Sprout Squad</span>
+    </h1>
+    <p class="sub" data-in="rise">
+      <span class="l">Learn the Ways of the Meadow with</span>
+      <span class="l">Hollyoak's Plucky Sprout Squad! Each chapter is</span>
+      <span class="l">packed with play, chores, and wonder.</span>
+    </p>
+    <div class="ctas">
+      <a class="pill pill-white join-hero at" href="#join" data-in="rise">Join us</a>
+      <a class="pill watch at" href="#preview" data-in="rise">
+        <svg viewBox="0 0 16 18" aria-hidden="true"><path d="M3 2.6v12.8a1.2 1.2 0 0 0 1.8 1l10-6.4a1.2 1.2 0 0 0 0-2L4.8 1.6A1.2 1.2 0 0 0 3 2.6z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Watch preview
+      </a>
+    </div>
+  </div>
+
+  <div class="spacer" aria-hidden="true"></div>
+
+  <section class="chapters" id="chapters" aria-labelledby="ch-title">
+    <div class="chapters-head">
+      <h2 class="display ch-title at" id="ch-title" data-in="rise">Chapters</h2>
+      <a class="ch-link" href="#all-chapters" data-in="rise">browse all chapters <span class="chev" aria-hidden="true">›</span></a>
+    </div>
+    <ul class="cards">
+      <li class="card" data-in="rise">
+        <a href="#chapter-1" aria-label="Play chapter 1: the vegetable garden">
+          <img alt="A vegetable garden with tomato stakes in front of a cottage" width="378" height="273" decoding="async"
+               src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/cd2d844f-ae3f-4f9a-8067-b077530b6e71.webp">
+          <svg class="play" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 2.6v12.8a1.2 1.2 0 0 0 1.8 1l10-6.4a1.2 1.2 0 0 0 0-2L4.8 1.6A1.2 1.2 0 0 0 3 2.6z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </a>
+      </li>
+      <li class="card" data-in="rise">
+        <a href="#chapter-2" aria-label="Play chapter 2: the hill path above the sea">
+          <img alt="A boy and his dog on a hill path among sheep, above the sea" width="378" height="273" decoding="async"
+               src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/48f5b97e-c27c-4afd-9427-eb35aebd1751.webp">
+          <svg class="play" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 2.6v12.8a1.2 1.2 0 0 0 1.8 1l10-6.4a1.2 1.2 0 0 0 0-2L4.8 1.6A1.2 1.2 0 0 0 3 2.6z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </a>
+      </li>
+      <li class="card" data-in="rise">
+        <a href="#chapter-3" aria-label="Play chapter 3: kite flying on a breezy hill">
+          <img alt="A girl in a straw hat flying a kite on a breezy hill" width="378" height="273" decoding="async"
+               src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/cde5384e-ce4d-423f-925a-451b779066e0.webp">
+          <svg class="play" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 2.6v12.8a1.2 1.2 0 0 0 1.8 1l10-6.4a1.2 1.2 0 0 0 0-2L4.8 1.6A1.2 1.2 0 0 0 3 2.6z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </a>
+      </li>
+    </ul>
+  </section>
+</header>
+
+<script>
+(() => {
+  const VIDEO_SRC = 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/d2cb5bef-f92b-4e91-ae93-8dc6555e56ac.mp4';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const scene = document.querySelector('.scene');
+  let video = null;
+
+  /* ── Scene motion: the looping video of the plate, only when motion is allowed ── */
+  function addVideo() {
+    if (video || reduce.matches) return;
+    video = document.createElement('video');
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.preload = 'auto';
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('aria-hidden', 'true');
+    video.addEventListener('playing', () => video.classList.add('is-playing'), { once: true });
+    video.src = VIDEO_SRC;
+    scene.appendChild(video);
+    const p = video.play();
+    if (p) p.catch(() => {});
+  }
+  function removeVideo() {
+    if (!video) return;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    video.remove();
+    video = null;
+  }
+  reduce.addEventListener('change', () => (reduce.matches ? removeVideo() : addVideo()));
+  document.addEventListener('visibilitychange', () => {
+    if (!video) return;
+    document.hidden ? video.pause() : video.play().catch(() => {});
+  });
+  addVideo();
+
+  // A card whose art fails to load keeps its plain green face instead of a broken-image glyph.
+  document.querySelectorAll('.card img').forEach(img => {
+    const hide = () => { img.style.visibility = 'hidden'; };
+    if (img.complete && img.naturalWidth === 0) hide(); else img.addEventListener('error', hide);
+  });
+
+  /* ── Entrance: one Web Animations timeline, run once ── */
+  const root = document.documentElement;
+  if (reduce.matches || !Element.prototype.animate) { root.classList.remove('intro'); return; }
+
+  const phone = matchMedia('(max-width: 820px)').matches;
+  const u = phone ? 1 : innerWidth / 1440;
+  const px = n => (n * u).toFixed(2) + 'px';
+  const spring = 'cubic-bezier(.34, 1.5, .5, 1)';
+  const soft = 'cubic-bezier(.22, 1, .36, 1)';
+
+  const steps = [];
+  const add = (el, keyframes, delay, duration, easing) => steps.push({ el, keyframes, delay, duration, easing });
+
+  // 1. logo, nav and Join us drop in
+  document.querySelectorAll('[data-in="nav"]').forEach((el, i) =>
+    add(el, [{ opacity: 0, transform: `translateY(${px(-26)})` }, { opacity: 1, transform: 'none' }], 0.05 + i * 0.08, 0.7, soft));
+
+  // 2. the kicker un-blurs
+  add(document.querySelector('[data-in="kicker"]'),
+    [{ opacity: 0, filter: `blur(${px(14)})` }, { opacity: 1, filter: 'blur(0px)' }], 0.3, 0.8, 'ease-out');
+
+  // 3. each headline line springs up out of a blur, 0.16s apart
+  document.querySelectorAll('[data-in="line"]').forEach((el, i) =>
+    add(el, [
+      { opacity: 0, transform: `translateY(${px(70)}) scale(.94)`, filter: `blur(${px(18)})` },
+      { opacity: 1, filter: 'blur(0px)', offset: .55 },
+      { opacity: 1, transform: 'none', filter: 'blur(0px)' }
+    ], 0.5 + i * 0.16, 0.95, spring));
+
+  // 4. subline, both buttons, chapters title and link, the three cards rise in turn
+  document.querySelectorAll('[data-in="rise"]').forEach((el, i) =>
+    add(el, [{ opacity: 0, transform: `translateY(${px(30)})` }, { opacity: 1, transform: 'none' }], 1.0 + i * 0.09, 0.8, soft));
+
+  function play() {
+    // fill: 'backwards' holds each element at its start frame during its delay,
+    // then hands control back to CSS so hover transitions work afterwards.
+    steps.forEach(s => s.el.animate(s.keyframes, {
+      delay: s.delay * 1000, duration: s.duration * 1000, easing: s.easing, fill: 'backwards'
+    }));
+    root.classList.remove('intro');
+  }
+
+  // Start once the display face is in, so no line swaps fonts mid-spring (capped wait).
+  let started = false;
+  const go = () => { if (!started) { started = true; play(); } };
+  Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]).then(() => requestAnimationFrame(go));
+})();
+</script>
+</body>
+</html>

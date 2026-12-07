@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Menu, X } from 'lucide-react'
 
-const VIDEO_URL =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260618_174853_aac61aa2-0f3f-4cf1-bc78-7f657dd11164.mp4'
+// Pexels video 7222195 by cottonbro studio (Pexels license, free for commercial use)
+const VIDEO_URL = '/hero.mp4'
+const POSTER_URL = '/hero-poster.jpg'
 
 const FEATURES = ['Smart Therapy', 'Real-time Healing', 'Insights into outcomes']
 const LINKS = ['Story', 'Benefits', 'Connect']
@@ -30,6 +31,7 @@ export default function App() {
       <video
         className="absolute inset-0 h-full w-full object-cover object-[80%_center] md:object-right lg:object-center"
         src={VIDEO_URL}
+        poster={POSTER_URL}
         autoPlay
         loop
         muted
