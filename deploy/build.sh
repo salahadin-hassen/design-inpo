@@ -27,6 +27,7 @@ for page in "${STATIC_PAGES[@]}"; do
 done
 
 cp deploy/index.html "$OUT/index.html"
+cp -r deploy/shots "$OUT/shots"   # project screenshots shown on the landing page
 touch "$OUT/.nojekyll"
 echo "lab.sahelyon.com" > "$OUT/CNAME"   # GitHub Pages custom domain
 echo "Site built in $OUT"
