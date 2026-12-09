@@ -1,49 +1,80 @@
-# design-inpo
+<div align="center">
 
-A collection of design projects: landing pages, hero sections, footers and one browser game. Each folder is a separate project with its own files. They share nothing except this repository.
+# lab.sahelyon.com
 
-## Projects
+**Landing pages, interactive heroes, real-time 3D and a physics party game: built, shipped and live.**
 
-### React + Vite apps
+[**Open the live lab →**](https://lab.sahelyon.com) &nbsp;·&nbsp; [Play Splash Squad](https://lab.sahelyon.com/splash-squad/) &nbsp;·&nbsp; [Mainframe® 3D hero](https://lab.sahelyon.com/mainframe/)
 
-Each of these has its own `package.json`. To run one:
+![React](https://img.shields.io/badge/React_19-111?style=flat-square&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-111?style=flat-square&logo=typescript)
+![Three.js](https://img.shields.io/badge/Three.js-111?style=flat-square&logo=threedotjs)
+![Tailwind](https://img.shields.io/badge/Tailwind-111?style=flat-square&logo=tailwindcss)
+![GSAP](https://img.shields.io/badge/GSAP-111?style=flat-square&logo=greensock)
+![Vite](https://img.shields.io/badge/Vite-111?style=flat-square&logo=vite)
+
+<a href="https://lab.sahelyon.com/splash-squad/"><img src="deploy/shots/splash-squad.jpg" alt="Splash Squad: four critters on a swim ring racing down a water course" width="100%"></a>
+
+<sub><b>Splash Squad</b>: a 3D physics party game for 1–4 players. Three.js + Rapier, procedural art and sound, 105 tests. <a href="#splash-squad-repository-root">Read how it works ↓</a></sub>
+
+</div>
+
+---
+
+## The work
+
+Every image is a real capture of the live page. Click one to open it.
+
+<table>
+<tr>
+<td width="50%"><a href="https://lab.sahelyon.com/mainframe/"><img src="deploy/shots/mainframe.jpg" alt="Mainframe"></a><br><b>Mainframe®</b>: real-time 3D needle-felted character that follows the cursor<br><sub>React · TypeScript · Three.js</sub></td>
+<td width="50%"><a href="https://lab.sahelyon.com/aurai/"><img src="deploy/shots/aurai.jpg" alt="Aurai"></a><br><b>Aurai</b>: video hero for a wellness companion app<br><sub>React · TypeScript · Tailwind</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/cinematic/"><img src="deploy/shots/cinematic.jpg" alt="Cinematic"></a><br><b>Cinematic</b>: full-screen streaming hero<br><sub>React · Tailwind v4</sub></td>
+<td><a href="https://lab.sahelyon.com/meadowbell/"><img src="deploy/shots/meadowbell.jpg" alt="Meadowbell"></a><br><b>Meadowbell</b>: page for an animated farming series<br><sub>HTML · CSS · JS</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/wanderful/"><img src="deploy/shots/wanderful.jpg" alt="Wanderful"></a><br><b>Wanderful</b>: travel landing page<br><sub>React · TypeScript · Tailwind · GSAP</sub></td>
+<td><a href="https://lab.sahelyon.com/vantage/"><img src="deploy/shots/vantage.jpg" alt="Vantage"></a><br><b>Vantage</b>: analytics landing page<br><sub>HTML · CSS · JS</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/equilibrium/"><img src="deploy/shots/equilibrium.jpg" alt="Equilibrium"></a><br><b>Equilibrium</b>: wellness landing page<br><sub>React · TypeScript · Tailwind</sub></td>
+<td><a href="https://lab.sahelyon.com/evolve/"><img src="deploy/shots/evolve.jpg" alt="Evolve"></a><br><b>Evolve</b>: AI platform landing page<br><sub>HTML · CSS · JS</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/vesper/"><img src="deploy/shots/vesper.jpg" alt="Vesper.ai"></a><br><b>Vesper.ai</b>: AI agent infrastructure<br><sub>HTML · CSS · JS</sub></td>
+<td><a href="https://lab.sahelyon.com/sora-ya/"><img src="deploy/shots/sora-ya.jpg" alt="Sora-ya Tea"></a><br><b>Sora-ya Tea</b>: bilingual tea shop, English and Japanese<br><sub>HTML · CSS · JS</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/grass-footer/"><img src="deploy/shots/grass-footer.jpg" alt="Grass footer"></a><br><b>Grass footer</b>: grass that moves when the pointer runs through it<br><sub>Canvas</sub></td>
+<td><a href="https://lab.sahelyon.com/planet-jumping/"><img src="deploy/shots/planet-jumping.jpg" alt="Planet Jumping"></a><br><b>Planet Jumping</b>: canvas planet explorer<br><sub>Canvas</sub></td>
+</tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/alwayzz/"><img src="deploy/shots/alwayzz.jpg" alt="Alwayzz"></a><br><b>Alwayzz</b>: on-demand creative service<br><sub>React · Vite · Lucide</sub></td>
+<td><a href="https://lab.sahelyon.com/offline/"><img src="deploy/shots/offline.jpg" alt="offline"></a><br><b>offline</b>: footer with a video scene<br><sub>HTML · CSS · JS</sub></td>
+</tr>
+</table>
+
+Also here: [Mainframe® original](https://lab.sahelyon.com/mainframe-inspo/), the scroll-scrubbed video hero that inspired the 3D version. `junglemind/` lives in its own repository: [salahadin-hassen/Jungle-mind](https://github.com/salahadin-hassen/Jungle-mind).
+
+## Run any project locally
+
+Each folder is a separate project. They share nothing except this repository.
+
+**React + Vite apps** (`alwayzz`, `aurai`, `cinematic`, `equilibrium`, `mainframe`, `mainframe-inspo`, `wanderful`):
 
 ```bash
-cd <folder>
-npm install
-npm run dev
+cd <folder> && npm install && npm run dev
 ```
 
-| Folder | What it is | Stack |
-| --- | --- | --- |
-| [`alwayzz/`](alwayzz) | Alwayzz: landing page for an on-demand creative service | React, Vite, Lucide |
-| [`aurai/`](aurai) | Aurai: video hero for a wellness companion app | React, TypeScript, Tailwind |
-| [`cinematic/`](cinematic) | Cinematic: full-screen streaming hero with a video background ([README](cinematic/README.md)) | React, Tailwind v4 |
-| [`equilibrium/`](equilibrium) | Equilibrium: landing page | React, TypeScript, Tailwind |
-| [`mainframe/`](mainframe) | Mainframe®: hero with a real-time 3D needle-felted character that follows the cursor, and a typewriter headline | React, TypeScript, Tailwind, Three.js |
-| [`mainframe-inspo/`](mainframe-inspo) | Mainframe® (original): the inspiration, a hero with a scroll-scrubbed video | React, TypeScript, Tailwind |
-| [`wanderful/`](wanderful) | Wanderful: travel landing page | React, TypeScript, Tailwind, GSAP |
-
-### Static pages
-
-These have no build step. Serve the folder with any static server so that relative fonts, assets and scripts load:
+**Static pages** (`evolve`, `grass-footer`, `meadowbell`, `offline`, `planet-jumping`, `sora-ya`, `vantage`, `vesper`) have no build step. Serve the folder so relative assets load:
 
 ```bash
 npx serve <folder>        # or: python3 -m http.server -d <folder>
 ```
 
-| Folder | What it is |
-| --- | --- |
-| [`evolve/`](evolve) | "Intelligence Designed To Evolve": AI platform landing page |
-| [`grass-footer/`](grass-footer) | A footer with grass that moves when the pointer runs through it |
-| [`meadowbell/`](meadowbell) | Meadowbell: page for an animated farming series |
-| [`offline/`](offline) | offline: footer design |
-| [`planet-jumping/`](planet-jumping) | Planet Jumping: canvas planet explorer |
-| [`sora-ya/`](sora-ya) | Sora-ya Tea: bilingual (English and Japanese) tea shop (`src.html` is the source version) |
-| [`vantage/`](vantage) | Vantage: "Stop Digging Through Dashboards" analytics landing page |
-| [`vesper/`](vesper) | Vesper.ai: landing page for AI agent infrastructure |
-
-`junglemind/` is ignored here because it has its own repository: [salahadin-hassen/Jungle-mind](https://github.com/salahadin-hassen/Jungle-mind).
+`sora-ya/src.html` is the source version of the tea shop page. [`cinematic/`](cinematic) has its own [README](cinematic/README.md).
 
 ## Deploy
 
