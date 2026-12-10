@@ -54,6 +54,10 @@ Every image is a real capture of the live page. Click one to open it.
 <td><a href="https://lab.sahelyon.com/alwayzz/"><img src="deploy/shots/alwayzz.jpg" alt="Alwayzz"></a><br><b>Alwayzz</b>: on-demand creative service<br><sub>React · Vite · Lucide</sub></td>
 <td><a href="https://lab.sahelyon.com/offline/"><img src="deploy/shots/offline.jpg" alt="offline"></a><br><b>offline</b>: footer with a video scene<br><sub>HTML · CSS · JS</sub></td>
 </tr>
+<tr>
+<td><a href="https://lab.sahelyon.com/myna/"><img src="deploy/shots/myna.jpg" alt="Myna UI"></a><br><b>Myna UI</b>: student community hero with a 3D crowd<br><sub>HTML · CSS</sub></td>
+<td><a href="https://lab.sahelyon.com/flowdesk/"><img src="deploy/shots/flowdesk.jpg" alt="Flowdesk"></a><br><b>Flowdesk</b>: workflow automation landing page<br><sub>HTML · CSS</sub></td>
+</tr>
 </table>
 
 Also here: [Mainframe® original](https://lab.sahelyon.com/mainframe-inspo/), the scroll-scrubbed video hero that inspired the 3D version. `junglemind/` lives in its own repository: [salahadin-hassen/Jungle-mind](https://github.com/salahadin-hassen/Jungle-mind).
@@ -68,7 +72,7 @@ Each folder is a separate project. They share nothing except this repository.
 cd <folder> && npm install && npm run dev
 ```
 
-**Static pages** (`evolve`, `grass-footer`, `meadowbell`, `offline`, `planet-jumping`, `sora-ya`, `vantage`, `vesper`) have no build step. Serve the folder so relative assets load:
+**Static pages** (`evolve`, `flowdesk`, `grass-footer`, `meadowbell`, `myna`, `offline`, `planet-jumping`, `sora-ya`, `vantage`, `vesper`) have no build step. Serve the folder so relative assets load:
 
 ```bash
 npx serve <folder>        # or: python3 -m http.server -d <folder>

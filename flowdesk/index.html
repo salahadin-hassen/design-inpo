@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowdesk: Smart Workflow Automation</title>
+<style>
+  @font-face { font-family: "Newsreader"; src: url("Newsreader.ttf") format("truetype"); font-weight: 200 800; }
+  @font-face { font-family: "DM Mono"; src: url("DMMono.ttf") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Inter"; src: url("Inter.ttf") format("truetype"); font-weight: 100 900; }
+
+  /* All numbers are pixels of the 681px-wide reference frame; --u scales them. */
+  :root {
+    --u: calc(100vw / 681);
+    --cream: #f9f3e5; --line: #ece5d6; --ink: #1b1712; --rust: #b4532f;
+    --amber: #f2a22c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--cream); }
+  body { color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: hidden; font-family: "Inter", system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .u { position: absolute; }
+
+  .page { position: relative; width: 100%; height: calc(var(--u) * 887); overflow: hidden; }
+
+  .mono { font-family: "DM Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.02em; }
+
+  /* nav */
+  .logo { left: calc(var(--u) * 19); top: calc(var(--u) * 10); height: calc(var(--u) * 21);
+    display: flex; align-items: center; gap: calc(var(--u) * 3.5);
+    font-family: "Newsreader", serif; font-weight: 400; font-size: calc(var(--u) * 16.6); letter-spacing: -0.025em; }
+  .logo em { color: var(--rust); font-style: normal; }
+  .logo svg { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+
+  .menu { left: calc(var(--u) * 128); top: calc(var(--u) * 12); height: calc(var(--u) * 17); display: flex; align-items: center; }
+  .menu a { font-size: calc(var(--u) * 6.4); color: #3a342c; margin-right: calc(var(--u) * 16.5); line-height: 1; }
+  .menu a.on { background: #fbe2c3; color: #c6764b; height: 100%; width: calc(var(--u) * 31);
+    display: flex; align-items: center; justify-content: center; border-radius: calc(var(--u) * 2); margin-right: calc(var(--u) * 8); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 10);
+    font-size: calc(var(--u) * 6.6); line-height: 1; white-space: nowrap; transition: background .15s, border-color .15s; }
+  .btn-black { background: #000; color: #fff; }
+  .btn-black:hover { background: #2a221b; }
+  .btn .play { width: calc(var(--u) * 7); height: calc(var(--u) * 8); fill: var(--amber); }
+  .contact { left: calc(var(--u) * 609); top: calc(var(--u) * 10); width: calc(var(--u) * 53); height: calc(var(--u) * 22); font-size: calc(var(--u) * 6.2); }
+
+  /* hero */
+  .hero { left: calc(var(--u) * 10); top: calc(var(--u) * 42); width: calc(var(--u) * 662); height: calc(var(--u) * 521);
+    border-radius: calc(var(--u) * 9); overflow: hidden; background: #a04f30 url("hero.png") center / 100% 100% no-repeat; }
+  .badge { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5);
+    border: 1px solid rgba(255, 226, 200, 0.28); font-size: calc(var(--u) * 6.3); }
+  .hero .badge { left: calc(var(--u) * 269); top: calc(var(--u) * 56); width: calc(var(--u) * 124); height: calc(var(--u) * 17); color: #f6e2cf; }
+  .badge svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+  .hero h1 { left: 0; right: 0; top: calc(var(--u) * 82); text-align: center;
+    font-family: "Newsreader", serif; font-weight: 380; font-size: calc(var(--u) * 31.4); line-height: calc(var(--u) * 30);
+    letter-spacing: -0.022em; color: #fbecd9; font-variation-settings: "opsz" 36; }
+  .hero p { left: 0; right: 0; top: calc(var(--u) * 181); text-align: center;
+    font-size: calc(var(--u) * 8.4); line-height: calc(var(--u) * 13); color: rgba(251, 231, 212, 0.82); word-spacing: 0.04em; }
+  .ctas { left: calc(var(--u) * 236); top: calc(var(--u) * 227); display: flex; gap: calc(var(--u) * 9); }
+  .ctas .btn { height: calc(var(--u) * 23); }
+  .ctas .btn-black { width: calc(var(--u) * 99); }
+  .btn-ghost { width: calc(var(--u) * 82); color: #f6dcc6; border: 1px solid rgba(255, 220, 190, 0.3); }
+  .btn-ghost:hover { background: rgba(255, 230, 210, 0.08); border-color: rgba(255, 220, 190, 0.55); }
+
+  /* grid lines */
+  .hl { left: 0; right: 0; height: 1px; background: var(--line); }
+  .vl { width: 1px; background: var(--line); }
+
+  /* philosophy */
+  .phil .badge { left: calc(var(--u) * 48); top: calc(var(--u) * 618); width: calc(var(--u) * 79); height: calc(var(--u) * 16);
+    border-color: #ebe4d5; background: #fbf7ee; color: #2e2922; font-size: calc(var(--u) * 6); gap: calc(var(--u) * 4); }
+  .statement { left: calc(var(--u) * 48); top: calc(var(--u) * 642); width: calc(var(--u) * 400); white-space: nowrap;
+    font-family: "Newsreader", serif; font-weight: 400; font-size: calc(var(--u) * 14.3); line-height: calc(var(--u) * 17.3);
+    letter-spacing: -0.033em; color: #18140f; font-variation-settings: "opsz" 72; }
+  .statement span { color: #8b8478; }
+  .learn { left: calc(var(--u) * 48); top: calc(var(--u) * 730); width: calc(var(--u) * 91); height: calc(var(--u) * 24); }
+  .avatars { left: calc(var(--u) * 46); top: calc(var(--u) * 790); width: calc(var(--u) * 60); }
+  .stars { left: calc(var(--u) * 109); top: calc(var(--u) * 792); font-size: calc(var(--u) * 7); letter-spacing: calc(var(--u) * 0.6); color: var(--amber); line-height: 1; }
+  .rating { left: calc(var(--u) * 110); top: calc(var(--u) * 802); font-size: calc(var(--u) * 7.4); color: #6f6a61; line-height: 1; }
+  .logos { left: calc(var(--u) * 38); top: calc(var(--u) * 834); width: calc(var(--u) * 357); }
+  .painter { left: calc(var(--u) * 397); top: calc(var(--u) * 601); width: calc(var(--u) * 247); }
+  img { display: block; }
+</style>
+</head>
+<body>
+<main class="page">
+  <!-- nav -->
+  <a class="u logo" href="#">
+    <svg viewBox="0 0 13 13" aria-hidden="true">
+      <path d="M6.5 0.6 12.4 6.5 6.5 12.4 0.6 6.5Z" fill="#b4532f"/>
+      <path d="M6.5 4 9 6.5 6.5 9 4 6.5Z" fill="#f9f3e5"/>
+      <path d="M6.5 5.3 7.7 6.5 6.5 7.7 5.3 6.5Z" fill="#b4532f"/>
+    </svg>
+    <span>Flow<em>de</em>sk</span>
+  </a>
+  <nav class="u menu mono">
+    <a class="on" href="#">Home</a>
+    <a href="#">Product</a>
+    <a href="#">Pricing</a>
+    <a href="#">FAQ</a>
+  </nav>
+  <a class="u btn btn-black mono contact" href="#">Contact us</a>
+
+  <!-- hero -->
+  <section class="u hero">
+    <div class="u badge mono">
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.6 1 4.3 3 6.3 3.7 4.3 4.4 3.6 6.4 2.9 4.4 0.9 3.7 2.9 3Z M5.3 5.3 9 9" fill="#f6e2cf" stroke="#f6e2cf" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Smart workflow automation
+    </div>
+    <h1 class="u">Move beyond outdated<br>systems with smart<br>automation.</h1>
+    <p class="u">Connect your favorite tools, automate repetitive tasks, and build seamless<br>workflows that keep your business moving.</p>
+    <div class="u ctas">
+      <a class="btn btn-black mono" href="#">Start automating <svg class="play" viewBox="0 0 7 8" aria-hidden="true"><path d="M0 0 7 4 0 8Z"/></svg></a>
+      <a class="btn btn-ghost mono" href="#">Explore features</a>
+    </div>
+  </section>
+
+  <!-- grid -->
+  <div class="u hl" style="top: calc(var(--u) * 600)"></div>
+  <div class="u hl" style="top: calc(var(--u) * 833); right: calc(100% - var(--u) * 396)"></div>
+  <div class="u vl" style="left: calc(var(--u) * 37); top: calc(var(--u) * 600); bottom: 0"></div>
+  <div class="u vl" style="left: calc(var(--u) * 396); top: calc(var(--u) * 600); bottom: 0"></div>
+  <div class="u vl" style="left: calc(var(--u) * 644); top: calc(var(--u) * 600); bottom: 0"></div>
+
+  <!-- philosophy -->
+  <section class="phil">
+    <div class="u badge mono">
+      <svg viewBox="0 0 10 10" aria-hidden="true"><g fill="none" stroke="#2e2922" stroke-width="0.9" stroke-linecap="round"><circle cx="5" cy="5" r="2"/><path d="M5 .6v1.3M5 8.1v1.3M.6 5h1.3M8.1 5h1.3M1.9 1.9l.9.9M7.2 7.2l.9.9M8.1 1.9l-.9.9M2.8 7.2l-.9.9"/></g></svg>
+      Our philosophy
+    </div>
+    <p class="u statement">Great work starts with great ideas. Bringing them to<br>life shouldn’t take hours <span>on repetitive tasks. Flowdesk<br>keeps creativity alive while routine work runs<br>smoothly.</span></p>
+    <a class="u btn btn-black mono learn" href="#">Learn about us <svg class="play" viewBox="0 0 7 8" aria-hidden="true"><path d="M0 0 7 4 0 8Z"/></svg></a>
+    <img class="u avatars" src="avatars.png" alt="Three Flowdesk users">
+    <div class="u stars" aria-label="5 out of 5 stars">★★★★★</div>
+    <div class="u rating">95% satisfied user</div>
+    <img class="u logos" src="logos.png" alt="Partner logos">
+    <img class="u painter" src="painter.png" alt="A Renaissance-style painting of a man working at a computer">
+  </section>
+</main>
+</body>
+</html>
